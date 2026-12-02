@@ -109,6 +109,12 @@ export function pointsFor(slug, r) {
   }
 }
 
+/**
+ * True when a saved score is a loss, so a lost game reads "Played", not "Done". Only Keyword and
+ * Buckets can be lost; the highest losing score sits below the lowest winning one.
+ */
+export const lostGame = (slug, score) => (slug === 'keyword' ? score < 50 : slug === 'buckets' ? score < 40 : false);
+
 /** Server-side check of a posted result. Returns an error sentence or null. */
 export function resultError(b) {
   if (!b || typeof b !== 'object') return 'Send a result.';
@@ -217,7 +223,7 @@ export function gameStats(slug, rows, today = chicagoDate()) {
   if (slug === 'keyword') {
     const won = mine.filter((r) => r.score >= 50);
     out.wins = won.length;
-    out.dist = { labels: ['1', '2', '3', '4', '5', '6', 'X'], counts: [1, 2, 3, 4, 5, 6].map((n) => won.filter((r) => r.guesses === n).length).concat(mine.length - won.length) };
+    out.dist = { labels: ['1', '2', '3', '4', '5', '6', 'Lost'], counts: [1, 2, 3, 4, 5, 6].map((n) => won.filter((r) => r.guesses === n).length).concat(mine.length - won.length) };
   } else if (slug === 'buckets') {
     out.wins = mine.filter((r) => r.score >= 40).length;
   } else if (slug === 'trace') {

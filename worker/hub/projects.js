@@ -13,6 +13,7 @@ import { statsFor, syncQuests } from './quests.js';
 import { getLeaderboard } from '../db.js';
 import { rankInfo } from './standings.js';
 import { publicName, firstName } from './names.js';
+import { etag } from 'hono/etag';
 import { shipChecklist } from '../../shared/ship.js';
 
 export const projectsRouter = new Hono();
@@ -52,7 +53,7 @@ export const showcaseOnly = (rows) =>
     .filter((r) => shipChecklist(r).shipped)
     .map(({ author, full, ...p }) => ({ ...p, author: firstName(author) }));
 
-projectsRouter.get('/showcase', async (c) => {
+projectsRouter.get('/showcase', etag(), async (c) => {
   const rows = (
     await c.env.DB
       .prepare(
@@ -65,7 +66,8 @@ projectsRouter.get('/showcase', async (c) => {
       )
       .all()
   ).results;
-  c.header('Cache-Control', 'public, max-age=300');
+  // Always revalidate: a max-age copy in a browser cannot be purged when a portfolio flips public or a project ships.
+  c.header('Cache-Control', 'no-cache');
   return c.json({ projects: await withRepoStats(c.env.DB, showcaseOnly(rows).slice(0, 60)) });
 });
 

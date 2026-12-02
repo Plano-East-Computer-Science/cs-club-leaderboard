@@ -916,7 +916,8 @@ CREATE TABLE IF NOT EXISTS alumni (
   topics     TEXT NOT NULL DEFAULT '',
   contact    TEXT NOT NULL DEFAULT '',          -- officers only
   active     INTEGER NOT NULL DEFAULT 1,
-  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  user_id    INTEGER REFERENCES users(id)       -- the graduate's own club account, set by an officer (migration 033)
 );
 -- A member's question for a graduate. Officers read it and forward it by hand.
 CREATE TABLE IF NOT EXISTS alumni_questions (

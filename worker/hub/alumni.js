@@ -54,7 +54,7 @@ function fields(b) {
 
 alumniAdminRouter.get('/alumni', async (c) => {
   const db = c.env.DB;
-  const alumni = (await db.prepare('SELECT * FROM alumni ORDER BY active DESC, grad_year DESC, name').all()).results;
+  const alumni = (await db.prepare('SELECT a.*, (SELECT email FROM users WHERE id = a.user_id) AS linked_email FROM alumni a ORDER BY a.active DESC, a.grad_year DESC, a.name').all()).results;
   const questions = (
     await db
       .prepare(
@@ -78,6 +78,20 @@ alumniAdminRouter.patch('/alumni/:id', async (c) => {
   const f = fields(await c.req.json().catch(() => ({})));
   if (f.error) return c.json({ error: f.error }, 400);
   await c.env.DB.prepare('UPDATE alumni SET name = ?, grad_year = ?, doing = ?, topics = ?, contact = ?, active = ? WHERE id = ?').bind(...f.v, Number(c.req.param('id'))).run();
+  return c.json({ ok: true });
+});
+
+// Link a graduate to a member's club account by email (blank unlinks), so the mentor sees their mentees on /me.
+alumniAdminRouter.post('/alumni/:id/link', async (c) => {
+  const db = c.env.DB;
+  const email = clean((await c.req.json().catch(() => ({})))?.email, 200).toLowerCase();
+  let userId = null;
+  if (email) {
+    const u = await db.prepare('SELECT id FROM users WHERE lower(email) = ? AND deleted_at IS NULL').bind(email).first();
+    if (!u) return c.json({ error: 'No member has that email.' }, 404);
+    userId = u.id;
+  }
+  await db.prepare('UPDATE alumni SET user_id = ? WHERE id = ?').bind(userId, Number(c.req.param('id'))).run();
   return c.json({ ok: true });
 });
 

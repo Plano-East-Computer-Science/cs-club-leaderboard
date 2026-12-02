@@ -79,6 +79,15 @@ export default function Alumni() {
                 <span>
                   <b>{a.name}</b> {a.grad_year ? `(${a.grad_year})` : ''} {a.doing} {a.active ? '' : '(hidden)'}
                   <span className="mono block text-xs" style={{ color: 'var(--ink-soft)' }}>{a.contact || 'no contact saved'}</span>
+                  <button
+                    className="btn btn-ghost"
+                    onClick={() => {
+                      const email = window.prompt(`Club account email for ${a.name} (blank to unlink). They will see their mentees on their own page.`, a.linked_email || '');
+                      if (email !== null) act(() => api.post(`/admin/hub/alumni/${a.id}/link`, { email }))();
+                    }}
+                  >
+                    {a.linked_email ? `Account: ${a.linked_email}` : 'Link member account'}
+                  </button>
                 </span>
                 <span className="flex gap-2">
                   <button className="btn btn-ghost" onClick={act(() => api.patch(`/admin/hub/alumni/${a.id}`, { ...a, active: !a.active }))}>{a.active ? 'Hide' : 'Show'}</button>

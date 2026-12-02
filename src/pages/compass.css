@@ -1,0 +1,30 @@
+/* The onboarding compass. Built on the ui kit; only the question layout is local. */
+.cp{max-width:720px}
+.cp-bar{display:flex;gap:4px;margin-bottom:10px}
+.cp-bar i{flex:1;height:4px;border-radius:2px;background:var(--line-2)}
+.cp-bar i.on{background:var(--gold)}
+.cp-step{color:var(--t3);font-size:14px;margin-bottom:20px}
+.cp-q{border:0;padding:0;min-width:0}
+.cp-q legend{padding:0;margin-bottom:12px}
+.cp-hint{color:var(--t2);font-size:15px;margin:0 0 14px}
+.cp-opts{display:grid;gap:8px;margin-top:16px}
+.cp-opts label{position:relative;display:flex;gap:12px;align-items:center;min-height:48px;padding:12px 16px;background:var(--s1);border:1px solid var(--line);border-radius:var(--r);color:var(--t1);font-size:15px;cursor:pointer;transition:border-color .15s var(--ease-out),background .15s var(--ease-out)}
+.cp-opts label:hover{background:var(--s2);border-color:var(--line-2)}
+.cp-opts label.on{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 8%,var(--s1))}
+.cp-opts label:has(input:focus-visible){outline:2px solid var(--gold);outline-offset:2px}
+.cp-opts input{position:absolute;opacity:0;width:1px;height:1px}
+.cp-mark{flex:none;width:20px;height:20px;border:2px solid var(--t3);border-radius:50%;display:grid;place-items:center}
+.cp-mark--box{border-radius:5px}
+.cp-opts label.on .cp-mark{border-color:var(--gold);background:var(--gold)}
+.cp-opts label.on .cp-mark::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--on-gold)}
+.cp-opts label.on .cp-mark--box::after{width:10px;height:6px;border-radius:0;background:none;border:solid var(--on-gold);border-width:0 0 2px 2px;transform:rotate(-45deg) translate(1px,-1px)}
+.cp-err{color:var(--need);margin-top:12px}
+.cp-nav{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:24px}
+.cp-skip{margin-left:auto}
+.cp-path{color:var(--gold)}
+.cp-about{color:var(--t2);font-size:15px;max-width:58ch;margin:16px 0 24px}
+.cp-first{list-style:none;padding:0;margin:12px 0 24px;display:grid;gap:8px;counter-reset:f}
+.cp-first li{counter-increment:f}
+.cp-first .ui-card{display:flex;gap:14px;align-items:baseline;padding:14px 16px}
+.cp-first .ui-card::before{content:counter(f);font:800 22px/1 var(--disp);color:var(--gold)}
+@media(max-width:640px){.cp-skip{margin-left:0}}

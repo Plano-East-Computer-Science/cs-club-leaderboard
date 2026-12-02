@@ -7,7 +7,7 @@ import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Question, ArrowsClockwise, CaretRight, Check, ChartBar } from '@phosphor-icons/react';
 import { Button, Dialog, EmptyState, SkeletonList, useSession } from '../../ui/index.js';
-import { chicagoDate, gameBySlug } from '../../../shared/next/play/core.js';
+import { chicagoDate, gameBySlug, lostGame } from '../../../shared/next/play/core.js';
 import { getResult, hasState, readLocal, recordResult, sync, useResults, writeLocal } from './store.js';
 import { playToday } from './today.js';
 import { Grid, PlayCtx, Result, shareLink } from './kit.jsx';
@@ -61,7 +61,7 @@ const longDate = (d) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', {
 function SavedResult({ meta, result, footer }) {
   return (
     <Result
-      headline={`Done for today: ${result.score} points`}
+      headline={`${lostGame(meta.slug, result.score) ? 'Played today' : 'Done for today'}: ${result.score} points`}
       sub="You finished this one on another device or in another tab."
       grid={result.detail}
       share={result.detail ? `${meta.name} ${result.date}\n${result.detail}\n${shareLink()}` : null}
