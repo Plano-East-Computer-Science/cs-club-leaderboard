@@ -24,7 +24,7 @@ async function call(path, { cookie, method = 'GET', body } = {}) {
   if (body) headers['Content-Type'] = 'application/json';
   const res = await worker.fetch(new Request(`https://club.test${path}`, { method, headers, body: body ? JSON.stringify(body) : undefined }), env, ctx);
   const text = await res.text();
-  return { status: res.status, body: (() => { try { return JSON.parse(text); } catch { return null; } })() };
+  return { status: res.status, headers: res.headers, body: (() => { try { return JSON.parse(text); } catch { return null; } })() };
 }
 const mk = async (name, role = 'member') =>
   (await env.DB.prepare('INSERT INTO users (email, name, role) VALUES (?, ?, ?)').bind(`${name.replace(/\s/g, '')}@example.com`, name, role).run()).meta.last_row_id;
@@ -100,6 +100,8 @@ await check('showcase lists only shipped, unhidden projects of public portfolios
   const r = await call('/api/showcase');
   assert.equal(r.status, 200);
   assert.deepEqual(r.body.projects.map((p) => p.title), ['Shown']);
+  assert.equal(r.headers?.get('cache-control'), 'no-cache', 'a change must show at once, so no browser may keep a copy');
+  assert.ok(r.headers?.get('etag'));
 });
 
 await check('showcase shows a first name even when the member shows their full name', async () => {
