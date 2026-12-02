@@ -2,11 +2,12 @@
  * /play/stats: a player's own numbers for each game: played, win rate, streaks, and the
  * guess spread or best time. Read from the same local-plus-synced results as the Play page.
  */
+import { useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowLeft } from '@phosphor-icons/react';
 import { Button, useSession } from '../../ui/index.js';
 import { GAMES, chicagoDate, gameBySlug, gameStats } from '../../../shared/next/play/core.js';
-import { useResults } from './store.js';
+import { sync, useResults } from './store.js';
 import { fmtTime } from './kit.jsx';
 import './play.css';
 
@@ -24,6 +25,9 @@ function Num({ n, label }) {
 export default function Stats() {
   const { user } = useSession();
   const results = useResults();
+  useEffect(() => {
+    if (user) sync(); // a new device has no local history until the server's results are pulled
+  }, [user]);
   const [params, setParams] = useSearchParams();
   const meta = gameBySlug(params.get('game')) ?? GAMES[0];
   const rows = Object.values(results).filter((r) => r.game === meta.slug);
