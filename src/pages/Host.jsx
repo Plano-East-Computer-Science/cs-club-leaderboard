@@ -16,10 +16,10 @@ import { api } from '../lib/api.js';
 import { useRoomSocket } from '../lib/useRoomSocket.js';
 import { Spinner } from '../components/bits.jsx';
 import { Board, LETTERS, PULSES, useCountdown } from './Room.jsx';
-import { DuelBoard, DuelSetup, Notice, PairPanel, clock } from './Duel.jsx';
+import { DuelBoard, DuelSetup, Notice, PairPanel } from './Duel.jsx';
 import { ContestConsole, ContestSetup } from './Contest.jsx';
 import { BLOCK_LABEL, endWarning } from '../../shared/session-templates.js';
-import { BlockEditor, HelpConsole, LabCounts, RunOfShow, ShowConsole, blockOf, useCheckin, useLeft } from './Session.jsx';
+import { BlockEditor, HelpConsole, LabCounts, RunOfShow, ShowConsole, blockOf } from './Session.jsx';
 import Projector from './live/Projector.jsx';
 import { SpeakerConsole, ModView } from './live/Speaker.jsx';
 import { TeachConsole } from './live/Teach.jsx';
@@ -100,13 +100,12 @@ function Refused({ code }) {
 /** The projector page: a second, read-only socket that the room treats as the projector. */
 function Screen({ code }) {
   const { state, refused, skew } = useRoomSocket(code, 'screen');
-  const tok = useCheckin(state?.ended ? null : code); // no check-in word once the meeting is over
   if (refused) return <Refused code={code} />;
   if (!state) return <Spinner label="Connecting" />;
   // Double-click goes full screen, for when the one-click present could not.
   return (
     <div onDoubleClick={() => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())?.catch?.(() => {})}>
-      <Projector state={state} code={code} skew={skew} tok={tok} />
+      <Projector state={state} code={code} skew={skew} />
     </div>
   );
 }
@@ -411,8 +410,8 @@ function CurrentBlock({ state, send, skew, code }) {
       <section className="card p-5">
         <p className="eyebrow">join screen</p>
         <p className="mt-2">
-          The projector shows the room code and a check-in word that changes every minute. Members type both, so a code
-          shared in a group chat stops working. Press Start when the room is ready.
+          The projector shows the room code. Anyone signed in on the site types it on their phone to join. Press Start
+          when the room is ready.
         </p>
       </section>
     );
@@ -500,18 +499,6 @@ function CurrentBlock({ state, send, skew, code }) {
   );
 }
 
-function TokenChip({ code }) {
-  const tok = useCheckin(code);
-  const left = useLeft(tok?.rotatesAt, 0);
-  return (
-    <div className="ses-chip" aria-label="Check-in word">
-      <span className="eyebrow">check-in word</span>
-      <b className="mono g">{tok?.token ?? '....'}</b>
-      <span className="mono m text-xs">{tok ? `new in ${clock(left)}` : ''}</span>
-    </div>
-  );
-}
-
 /** V3-A: an in-page confirm that says what ending the room will do, from what the room already knows. */
 function EndRoom({ state, onEnd, onCancel }) {
   const go = useRef(null);
@@ -578,7 +565,6 @@ function Console({ code }) {
           <p className="eyebrow">{dropin ? 'panther pause drop-in' : 'room'} {status !== 'open' && `(${status})`}</p>
           <h1 className="display mono ses-code">{code}</h1>
         </div>
-        <TokenChip code={code} />
         <div className="ses-chip">
           <span className="eyebrow">here</span>
           <b className="mono">{state.here}</b>

@@ -54,31 +54,6 @@ export function BlockTimer({ session, skew, big = false }) {
   );
 }
 
-/** B4: the projector's check-in word, refetched as it rotates. Officers only. */
-export function useCheckin(code) {
-  const [tok, setTok] = useState(null);
-  useEffect(() => {
-    if (!code) return setTok(null);
-    let stop = false;
-    let timer = 0;
-    const load = () =>
-      api
-        .get(`/admin/hub/rooms/${code}/checkin`)
-        .then((d) => {
-          if (stop) return;
-          setTok(d);
-          timer = setTimeout(load, Math.max(2000, d.rotatesAt - Date.now() + 500));
-        })
-        .catch(() => !stop && (timer = setTimeout(load, 10_000)));
-    load();
-    return () => {
-      stop = true;
-      clearTimeout(timer);
-    };
-  }, [code]);
-  return tok;
-}
-
 /* ================================ officer console ================================ */
 
 /** The run-of-show: every block with a jump button, and next / back / more time. */
