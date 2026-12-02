@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../lib/api.js';
 import { useUser } from '../lib/useUser.js';
@@ -6,6 +6,12 @@ import { useData } from '../lib/data.jsx';
 import { formatDate, daysUntil, TYPE_LABELS, FORMAT_LABELS, COST_LABELS } from '../lib/format.js';
 import { useMedia } from '../lib/ui.js';
 import TeamPosts from '../components/TeamPosts.jsx';
+import { PageHeader, SkeletonList } from '../ui/index.js';
+import { useTracker, fromOpp } from '../next/future/store.js';
+import CalendarPage from './Calendar.jsx';
+import '../next/future/future.css';
+
+const Library = lazy(() => import('../next/future/Library.jsx'));
 
 const TYPE_ORDER = ['competition', 'program', 'internship', 'resource', 'scholarship'];
 const COST_NOTE = {
@@ -39,7 +45,48 @@ function Mark({ text, q }) {
   );
 }
 
+const VIEWS = [
+  ['list', 'List'],
+  ['calendar', 'Calendar'],
+  ['library', 'Program library'],
+];
+
+/**
+ * The Future door's board: the live list (filters, distance from school, saved,
+ * team finder), the deadline calendar, and the evergreen program library,
+ * switched by ?view=. /opportunities and /calendar land here.
+ */
 export default function Opportunities() {
+  const [params, setParams] = useSearchParams();
+  const view = VIEWS.some(([k]) => k === params.get('view')) ? params.get('view') : 'list';
+  const pick = (k) =>
+    setParams((p) => {
+      const n = new URLSearchParams(p);
+      k === 'list' ? n.delete('view') : n.set('view', k);
+      return n;
+    }, { replace: true });
+  return (
+    <div className="ui-page fu-opps">
+      <PageHeader title="Opportunities" subtitle="Contests, programs, research and scholarships worth your time." />
+      <div className="fu-chips fu-views" role="group" aria-label="View">
+        {VIEWS.map(([k, label]) => (
+          <button key={k} type="button" className="fu-chip" aria-pressed={view === k} onClick={() => pick(k)}>
+            {label}
+          </button>
+        ))}
+      </div>
+      {view === 'list' && <Board />}
+      {view === 'calendar' && <CalendarPage />}
+      {view === 'library' && (
+        <Suspense fallback={<SkeletonList rows={4} label="Loading the program library" />}>
+          <Library />
+        </Suspense>
+      )}
+    </div>
+  );
+}
+
+function Board() {
   const { opportunities: all, radius, errors, reload, opps } = useData();
   const [params] = useSearchParams();
   const urlQ = params.get('q') ?? '';
@@ -76,7 +123,7 @@ export default function Opportunities() {
       counts: { ...i.counts, [id]: Math.max(0, (i.counts[id] ?? 0) + (on ? 1 : -1)) },
     }));
 
-  // The `grep` command (and calendar links) arrive as ?q=
+  // The search palette (and calendar links) arrive as ?q=
   useEffect(() => setQ(urlQ), [urlQ]);
 
   const persist = (s) => {
@@ -162,7 +209,7 @@ export default function Opportunities() {
       <div className="ctl">
         <div className="wrap">
           <div className="tabs2" role="tablist" aria-label="Opportunity type">
-            {[['', 'all'], ...types.map((t) => [t, `${(TYPE_LABELS[t] ?? t).toLowerCase()}s`])].map(([k, l]) => (
+            {[['', 'All'], ...types.map((t) => [t, `${TYPE_LABELS[t] ?? t}s`])].map(([k, l]) => (
               <button key={k} role="tab" aria-selected={type === k} className={k ? `t-${k}` : undefined} onClick={() => setType(k)}>
                 <span>{l}</span>
                 <b>{count(k)}</b>
@@ -170,21 +217,20 @@ export default function Opportunities() {
             ))}
             <button className="svb" aria-pressed={onlySaved} onClick={() => setOnlySaved(!onlySaved)}>
               <Bookmark on={false} />
-              saved <b>{saved.size}</b>
+              Saved <b>{saved.size}</b>
             </button>
             {ints.signedIn && (
               <button className="svb" aria-pressed={onlyMine} onClick={() => setOnlyMine(!onlyMine)}>
-                my list <b>{mine.size}</b>
+                My list <b>{mine.size}</b>
               </button>
             )}
           </div>
           <div className="row2">
             <div className="grepbar">
-              <span className="ps">grep -i</span>
               <input
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder="usaco, ctf, free, mit ..."
+                placeholder="Search: usaco, ctf, free, mit"
                 aria-label="Filter opportunities"
                 spellCheck="false"
                 autoComplete="off"
@@ -192,7 +238,7 @@ export default function Opportunities() {
               <span className="cnt">{vis.length}/{all.length}</span>
             </div>
             <div className="cg">
-              <span>--where</span>
+              <span>Where</span>
               <span className="cgi">
                 {[['online', 'online'], ['local', `within ${radius} mi`], ['residential', 'on-campus']].map(([v, l]) => (
                   <button key={v} className="chip" aria-pressed={fmt === v} onClick={() => setFmt(fmt === v ? '' : v)}>{l}</button>
@@ -200,14 +246,14 @@ export default function Opportunities() {
               </span>
             </div>
             <div className="cg">
-              <span>--cost</span>
+              <span>Cost</span>
               <span className="cgi">
                 {[['free', 'free'], ['paid', 'costs money']].map(([v, l]) => (
                   <button key={v} className="chip" aria-pressed={cost === v} onClick={() => setCost(cost === v ? '' : v)}>{l}</button>
                 ))}
               </span>
             </div>
-            <button className="clr" onClick={reset}>reset</button>
+            <button className="clr" onClick={reset}>Reset</button>
           </div>
         </div>
       </div>
@@ -248,7 +294,7 @@ export default function Opportunities() {
                     </div>
                     <button
                       className={`bk ${saved.has(o.id) ? 'on' : ''}`}
-                      aria-label={saved.has(o.id) ? 'remove bookmark' : 'save for later'}
+                      aria-label={saved.has(o.id) ? 'Remove bookmark' : 'Save for later'}
                       aria-pressed={saved.has(o.id)}
                       onClick={(e) => {
                         e.stopPropagation();
@@ -261,7 +307,7 @@ export default function Opportunities() {
                 ))
               ) : (
                 <div className="empty">
-                  <b>grep: no lines match.</b>
+                  <b>Nothing matches.</b>
                   {onlyMine ? "Press \"I'm doing this\" on an opportunity to add it here." : onlySaved ? 'Bookmark something first.' : 'Clear a filter, or try "free".'}
                 </div>
               )}
@@ -282,6 +328,8 @@ export default function Opportunities() {
 
 function Detail({ o, radius, ints, setDoing, on, onSave, onBack }) {
   const [w, setW] = useState(0);
+  const tracker = useTracker();
+  const tracked = tracker.items.some((i) => i.ref === `opp:${o.id}`);
   const mi = o.distance_mi != null ? Number(o.distance_mi) : null;
   const scale = radius / 0.75; // the 15 mile tick sits at 75% of the meter
   const pct = o.format === 'local' && mi != null ? Math.min(100, (mi / scale) * 100) : 0;
@@ -301,7 +349,7 @@ function Detail({ o, radius, ints, setDoing, on, onSave, onBack }) {
 
   return (
     <div className="in2">
-      <button className="back" onClick={onBack}>&larr; all opportunities</button>
+      <button className="back" onClick={onBack}>&larr; All opportunities</button>
       <div className="dbody">
         <div className="dtags">
           <span className={`ty t-${o.type} tb-${o.type}`}>{o.type}</span>
@@ -313,7 +361,7 @@ function Detail({ o, radius, ints, setDoing, on, onSave, onBack }) {
         <p className="desc">{o.description}</p>
         <div className="cells">
           <div className="cell">
-            <small>deadline</small>
+            <small>Deadline</small>
             <b>{o.deadline ? formatDate(o.deadline) : 'Rolling'}</b>
             <span>
               {o.deadline
@@ -323,29 +371,29 @@ function Detail({ o, radius, ints, setDoing, on, onSave, onBack }) {
                 : 'No fixed date. Check the official page.'}
             </span>
           </div>
-          <div className="cell"><small>where</small><b>{where[0]}</b><span>{where[1]}</span></div>
+          <div className="cell"><small>Where</small><b>{where[0]}</b><span>{where[1]}</span></div>
           {o.format === 'local' && mi != null ? (
             <div className="cell">
-              <small>distance from school</small>
+              <small>Distance from school</small>
               <b>{mi.toFixed(1)} miles</b>
               <div className="meter"><i style={{ width: `${w}%` }} /><u style={{ left: '75%' }} /></div>
               <span>{mi <= radius ? 'Inside' : 'Outside'} the {radius} mile limit (the tick marks {radius})</span>
             </div>
           ) : (
             <div className="cell">
-              <small>distance from school</small>
+              <small>Distance from school</small>
               <b>{o.format === 'online' ? 'Not applicable' : 'Away from Plano'}</b>
               <span>{o.format === 'online' ? `Fully online, so the ${radius} mile rule does not apply.` : 'Residential programs house you, so there is no commute.'}</span>
             </div>
           )}
-          <div className="cell"><small>cost</small><b>{COST_LABELS[o.cost] ?? o.cost}</b><span>{COST_NOTE[o.cost] ?? ''}</span></div>
+          <div className="cell"><small>Cost</small><b>{COST_LABELS[o.cost] ?? o.cost}</b><span>{COST_NOTE[o.cost] ?? ''}</span></div>
         </div>
         <div className="req" id="team">
-          <h4>looking for a team</h4>
+          <h4>Looking for a team</h4>
           <TeamPosts type="opp" id={o.id} />
         </div>
         <div className="req">
-          <h4>requirements</h4>
+          <h4>Requirements</h4>
           <ul>
             <li>{ages}</li>
             <li>{o.format === 'local' ? `Able to commute, within ${radius} miles of Plano East` : o.format === 'online' ? 'Internet access and a laptop' : 'Able to travel and stay on site for the program'}</li>
@@ -362,8 +410,13 @@ function Detail({ o, radius, ints, setDoing, on, onSave, onBack }) {
           )}
           <button className={`sv ${on ? 'on' : ''}`} aria-pressed={on} onClick={onSave}>
             <Bookmark on={on} />
-            {on ? 'saved' : 'save for later'}
+            {on ? 'Saved' : 'Save for later'}
           </button>
+          {tracked ? (
+            <Link className="sv on" to="/future/tracker">In your tracker</Link>
+          ) : (
+            <button className="sv" onClick={() => tracker.upsert(fromOpp(o))}>Add to tracker</button>
+          )}
           <Doing id={o.id} on={ints.mine.includes(o.id)} onChange={(v) => setDoing(o.id, v)} />
         </div>
         <Crowd id={o.id} ints={ints} />
@@ -399,7 +452,7 @@ function Doing({ id, on, onChange }) {
   const [err, setErr] = useState('');
 
   if (loading) return null;
-  if (!user) return <Link className="sv" to="/signin">sign in to track this</Link>;
+  if (!user) return <Link className="sv" to="/signin">Sign in to mark this</Link>;
   const flip = async () => {
     setErr('');
     try {

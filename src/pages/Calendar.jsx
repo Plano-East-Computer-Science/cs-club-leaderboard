@@ -20,7 +20,7 @@ export default function CalendarPage() {
   const [sm, setSm] = useState(nowI);
   const [tf, setTf] = useState('all');
   const [sel, setSel] = useState(null);
-  const [copied, setCopied] = useState('copy feed url');
+  const [copied, setCopied] = useState('Copy feed URL');
 
   /* Real deadlines. One bar per deadline month; no deadline means "rolling". */
   const { dated, rolling } = useMemo(() => {
@@ -59,20 +59,14 @@ export default function CalendarPage() {
 
   return (
     <>
-      <section className="oh">
-        <div className="wrap oh2 rv">
-          <div>
-            <h1>Calendar</h1>
-            <p className="sub" style={{ margin: '10px 0 0' }}>
-              Meetings and club events on one side. Every opportunity deadline on the other. Subscribe once and it stays
-              current on its own, since it comes straight from the{' '}
-              <Link className="g uline" to="/opportunities">opportunity board</Link>.
-            </p>
-          </div>
-          <a className="webcal" href={`webcal://${feed}`} title="Opens your calendar app's subscribe dialog">
-            + subscribe <small>cat deadlines.ics</small>
-          </a>
-        </div>
+      <section className="fu-calhead">
+        <p>
+          Every opportunity deadline in one place, straight from the <Link to="/future">opportunity board</Link>. Subscribe once and it
+          stays current on its own.
+        </p>
+        <a className="webcal" href={`webcal://${feed}`} title="Opens your calendar app's subscribe dialog">
+          + Subscribe
+        </a>
       </section>
 
       <section className="sec" style={{ border: 0, paddingTop: 14 }}>
@@ -80,7 +74,7 @@ export default function CalendarPage() {
           <div className="cal">
             <div className="panel rv" id="yr">
               <div className="pane-h">
-                <span><b>deadlines</b> school year {startYear}-{String(startYear + 1).slice(2)}</span>
+                <span><b>Deadlines</b> school year {startYear}-{String(startYear + 1).slice(2)}</span>
                 <span>{vis.length} dated, {rolling.length} rolling</span>
               </div>
               <div className="cbar">
@@ -90,10 +84,10 @@ export default function CalendarPage() {
                     {FULL[SY[sm]]} <small className="m" style={{ font: '400 12px var(--mono)' }}>{yr(sm)}</small>
                   </h2>
                   <button aria-label="Next month" disabled={sm === 11} onClick={() => setMonth(Math.min(11, sm + 1))}>&gt;</button>
-                  <button className="clr" onClick={() => setMonth(nowI)}>today</button>
+                  <button className="clr" onClick={() => setMonth(nowI)}>Today</button>
                 </div>
                 <div className="cg">
-                  <span>--type</span>
+                  <span>Type</span>
                   <span className="cgi">
                     {['all', ...types].map((k) => (
                       <button key={k} className="chip" aria-pressed={k === tf} onClick={() => { setTf(k); setSel(null); }}>
@@ -104,7 +98,7 @@ export default function CalendarPage() {
                 </div>
               </div>
               <div className="gh" role="group" aria-label="Choose a month">
-                <span className="gl">opportunity</span>
+                <span className="gl">Opportunity</span>
                 <div className="mcells">
                   {MON.map((_, i) => (
                     <button key={i} className={`${i === sm ? 'on' : ''} ${i === nowI ? 'now' : ''}`} aria-pressed={i === sm} title={`${FULL[SY[i]]} ${yr(i)}`} onClick={() => setMonth(i)}>
@@ -139,10 +133,10 @@ export default function CalendarPage() {
               </div>
               <div className="roll">
                 <b>{rolling.length} with no fixed date</b> (rolling, weekly, or varies). Find them on the{' '}
-                <Link className="g uline" to="/opportunities">opportunity board</Link>.
+                <Link className="g uline" to="/future">opportunity board</Link>.
                 <div className="tl">
                   {rolling.map((o) => (
-                    <Link key={o.id} to={`/opportunities?q=${encodeURIComponent(o.title)}`}>{o.title}</Link>
+                    <Link key={o.id} to={`/future?q=${encodeURIComponent(o.title)}`}>{o.title}</Link>
                   ))}
                 </div>
               </div>
@@ -152,7 +146,7 @@ export default function CalendarPage() {
             <div className="side">
               <div className="panel rv" style={{ '--d': 1 }}>
                 <div className="pane-h">
-                  <span><b>closing in {FULL[SY[sm]].toLowerCase()}</b></span>
+                  <span><b>Closing in {FULL[SY[sm]]}</b></span>
                   <span>{items.length} {items.length === 1 ? 'item' : 'items'}</span>
                 </div>
                 <div className="ml" aria-live="polite">
@@ -173,7 +167,7 @@ export default function CalendarPage() {
                               {o.description}
                               <div>
                                 {o.url && <a className="go" href={o.url} target="_blank" rel="noreferrer noopener">Open</a>}
-                                <Link className="lk" to={`/opportunities?q=${encodeURIComponent(o.title)}`}>on the board</Link>
+                                <Link className="lk" to={`/future?q=${encodeURIComponent(o.title)}`}>on the board</Link>
                               </div>
                             </div>
                           </div>
@@ -183,14 +177,14 @@ export default function CalendarPage() {
                   ) : (
                     <div className="empty">
                       <b>Nothing with a deadline this month.</b>
-                      Check the <Link className="g uline" to="/opportunities">opportunity board</Link> for rolling ones.
+                      Check the <Link className="g uline" to="/future">opportunity board</Link> for rolling ones.
                     </div>
                   )}
                 </div>
               </div>
 
               <div className="panel rv" style={{ '--d': 2 }}>
-                <div className="pane-h"><span><b>subscribe</b> live feed</span><span>webcal</span></div>
+                <div className="pane-h"><span><b>Subscribe</b> live feed</span><span>webcal</span></div>
                 <div className="pad">
                   <p>Subscribing adds a live feed to your own calendar app. It updates on its own as deadlines change. It does not download a one-time file.</p>
                   <div className="acts">
@@ -201,11 +195,11 @@ export default function CalendarPage() {
                       onClick={async () => {
                         try {
                           await navigator.clipboard.writeText(`https://${feed}`);
-                          setCopied('copied');
+                          setCopied('Copied');
                         } catch {
-                          setCopied('copy failed');
+                          setCopied('Copy failed');
                         }
-                        setTimeout(() => setCopied('copy feed url'), 1600);
+                        setTimeout(() => setCopied('Copy feed URL'), 1600);
                       }}
                     >
                       {copied}
@@ -217,7 +211,7 @@ export default function CalendarPage() {
 
               <div className="panel rv" style={{ '--d': 3 }}>
                 <div className="pane-h">
-                  <span><b>meetings &amp; events</b></span>
+                  <span><b>Meetings and events</b></span>
                   <span>{settings.meetings_calendar_embed_url ? 'linked' : 'not linked'}</span>
                 </div>
                 {settings.meetings_calendar_embed_url ? (
