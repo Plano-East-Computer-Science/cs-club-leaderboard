@@ -1332,7 +1332,7 @@ h1,h2,.display{text-wrap:balance}
 
 .ses-console{max-width:1280px;margin:0 auto;padding:16px}
 .ses-ended{max-width:720px;margin:0 auto;padding:16px}
-.ses-ended__card{display:grid;gap:20px}
+.ses-ended .ses-ended__card{display:grid;gap:20px}
 .ses-ended__stats{display:flex;flex-wrap:wrap;gap:32px}
 .ses-ended__go{display:flex;flex-wrap:wrap;gap:12px}
 .ses-console-head{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 28px;border-bottom:1px solid var(--line);padding-bottom:14px}
