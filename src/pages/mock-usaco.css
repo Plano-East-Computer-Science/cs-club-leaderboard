@@ -1,0 +1,31 @@
+/* F1: solo mock USACO (src/pages/MockUsaco.jsx). */
+.mk-setup{display:grid;gap:20px;max-width:760px}
+.mk-fs{border:0;margin:0;padding:0;min-width:0}
+.mk-fs legend{margin-bottom:8px}
+.mk-setup .ui-small{margin:0}
+.mk-opts{display:flex;flex-wrap:wrap;gap:8px}
+.mk-opt{display:grid;gap:2px;text-align:left;min-height:44px;padding:10px 14px;background:var(--s2);border:1px solid var(--line-2);border-radius:var(--r);color:var(--t1);font:400 15px var(--sans);cursor:pointer;min-width:200px}
+.mk-opt:hover{background:var(--s3)}
+.mk-opt[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
+.mk-err{color:var(--need,#e5484d);margin:0}
+.mk-bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:10px 14px;margin-bottom:14px;background:var(--s2);border:1px solid var(--line-2);border-radius:var(--r)}
+.mk-bar__sp{flex:1}
+.mk-clock{display:flex;align-items:baseline;gap:8px}
+.mk-clock__v{font:600 28px var(--sans);font-variant-numeric:tabular-nums}
+.mk-clock--low .mk-clock__v{color:var(--need,#e5484d)}
+.mk-tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.mk-tab{min-height:44px;padding:0 14px;background:var(--s2);border:1px solid var(--line-2);border-radius:var(--r);color:var(--t1);font:400 15px var(--sans);cursor:pointer}
+.mk-tab[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
+.mk-tab__ok{color:var(--gold);font-size:13px}
+.mk-prob{display:grid;gap:16px;align-items:start}
+.mk-prob[hidden]{display:none}
+@media(min-width:960px){.mk-prob{grid-template-columns:1fr 1fr}}
+.mk-stmt,.mk-work{min-width:0}
+.mk-ex{display:grid;gap:12px;margin-top:14px}
+@media(min-width:560px){.mk-ex{grid-template-columns:1fr 1fr}}
+.mk-ex pre{overflow:auto;margin:4px 0 0;padding:10px;border:1px solid var(--line);border-radius:var(--r);font-size:13px}
+.mk-ok{color:var(--gold);margin-top:8px}
+.mk-stats{display:flex;flex-wrap:wrap;gap:24px;margin-bottom:18px}
+.mk-rev{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.mk-rev__h{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.mk-again{margin-top:18px;display:flex;flex-wrap:wrap;gap:8px}

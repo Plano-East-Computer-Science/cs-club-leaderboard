@@ -243,6 +243,7 @@ function Modes({ d }) {
       line: d.signedIn && d.streak > 0 ? `One short problem, new every day. You are on a ${plural(d.streak, 'day')} streak.` : 'One short problem, the same for everyone, new every day.',
       pts: rules?.daily > 0 ? `+${plural(rules.daily, 'point')}` : null,
     },
+    { to: '/practice/mock', icon: Timer, title: 'Mock USACO', time: '60 minutes or 4 hours', line: 'Three Bronze or Silver problems against a real clock, then a review with editorials.' },
     { to: '/learn/ap-csa', icon: GraduationCap, title: 'AP CSA', time: '10 minutes a lesson', line: 'Java lessons and practice for the exam, one unit at a time.' },
     { to: '/learn', icon: Books, title: 'All courses', time: '10 minutes a step', line: 'Python, Java, web and more, written for this club.' },
     { to: '/arena/ctf', icon: Flag, title: 'Capture the flag', time: '10 to 20 minutes', line: 'Decode, inspect and break in, legally. A scoreboard and events.' },
