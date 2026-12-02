@@ -16,7 +16,7 @@ import { makeTestDb } from './d1-shim.js';
 import { signValue } from '../worker/auth.js';
 import { playRouter } from '../worker/hub/play.js';
 import {
-  GAMES, addDays, bitTargets, chicagoDate, dailyPicks, dateOpen, dayNumber, msToNextPuzzle, pointsFor, practicePicks, resultError, scoreGuess, shuffle, streakOf,
+  GAMES, addDays, backfillOpen, bestStreakOf, gameStats, bitTargets, chicagoDate, dailyPicks, dateOpen, dayNumber, msToNextPuzzle, pointsFor, practicePicks, resultError, scoreGuess, shuffle, streakOf,
 } from '../shared/next/play/core.js';
 import { ANSWERS } from '../shared/next/play/words.js';
 import { ALLOWED, WORDS } from '../shared/next/play/dict.js';
@@ -211,7 +211,6 @@ const yesterday = addDays(today, -1);
 
 assert.equal((await call('GET', '/api/play/me')).status, 401, 'signed out: browser keeps it');
 assert.equal((await call('POST', '/api/play/results', { game: 'trace', date: today, score: 80 })).status, 401);
-assert.equal((await call('GET', '/api/play/board')).status, 401);
 
 let r = await call('POST', '/api/play/results', { game: 'trace', date: today, score: 80, guesses: 5, detail: '🟩🟩🟥🟩🟩' }, 1);
 assert.equal(r.status, 200);
@@ -238,12 +237,85 @@ r = await call('GET', '/api/play/board', null, 1);
 assert.equal(r.status, 200);
 const raw = JSON.stringify(r.json);
 assert.ok(!/@x\.test|Lovelace|Gone|"id"|uid/.test(raw), 'no emails, surnames without opt-in, deleted members or ids');
-assert.deepEqual(r.json.rows.map((x) => x.name), ['Grace Hopper', 'Ada'], 'opted-in full name, otherwise first name');
+assert.deepEqual(r.json.rows.map((x) => x.name), ['Grace', 'Ada'], 'first names only, even for a member who opted in to a full name elsewhere');
 assert.equal(r.json.rows[0].points, 160);
 assert.equal(r.json.rows[0].games, 2);
 assert.equal(r.json.rows[1].me, true);
 assert.ok(r.json.rows.length <= 10);
 // A week from now, this week's results drop off the board (rows only count this week).
 assert.ok(r.json.week <= today);
+
+// The board is public: signed out sees the same first names, and nobody is flagged as "me".
+r = await call('GET', '/api/play/board');
+assert.equal(r.status, 200);
+assert.deepEqual(r.json.rows.map((x) => x.name), ['Grace', 'Ada']);
+assert.ok(r.json.rows.every((x) => x.me === false));
+assert.ok(!/Hopper|Lovelace|@/.test(JSON.stringify(r.json)));
+
+/* ------------------------ backfill: pre-sign-in history ------------------------ */
+
+const old = addDays(today, -40);
+assert.equal((await call('POST', '/api/play/backfill', { results: [] })).status, 401);
+assert.equal((await call('POST', '/api/play/backfill', { results: 'x' }, 2)).status, 400);
+assert.equal((await call('POST', '/api/play/backfill', { results: Array(801).fill({}) }, 2)).status, 400, 'capped');
+r = await call('POST', '/api/play/backfill', {
+  results: [
+    { game: 'keyword', date: old, score: 80, guesses: 3, detail: '🟩🟩🟩🟩🟩' },
+    { game: 'trace', date: addDays(old, 1), score: 60 },
+    { game: 'bits', date: addDays(today, 1), score: 90 }, // tomorrow
+    { game: 'bits', date: '2025-12-31', score: 90 }, // before the first puzzle
+    { game: 'bits', date: '2026-02-30', score: 90 }, // not a date
+    { game: 'chess', date: old, score: 90 }, // not a game
+    { game: 'bits', date: old, score: 900 }, // bad score
+    { game: 'squash', date: today, score: 50 }, // today is fine too
+  ],
+}, 2);
+assert.equal(r.status, 200);
+assert.equal(r.json.skipped, 5);
+assert.deepEqual(r.json.results.map((x) => `${x.game}:${x.date}`).sort(), [`buckets:${today}`, `keyword:${old}`, `squash:${today}`, `trace:${addDays(old, 1)}`].sort(), 'only valid rows saved; old history comes back');
+// First result wins: the same game and day, different score, changes nothing.
+r = await call('POST', '/api/play/backfill', { results: [{ game: 'keyword', date: old, score: 10 }] }, 2);
+assert.equal(r.json.results.find((x) => x.game === 'keyword').score, 80);
+// Old history is not cut off at 60 days.
+assert.ok(r.json.results.some((x) => x.date === old), 'results older than 60 days come back');
+
+/* ------------------------- in-progress state sync ------------------------- */
+
+const st = { guesses: ['stack'], done: false, won: false };
+assert.equal((await call('GET', '/api/play/states')).status, 401);
+assert.equal((await call('PUT', '/api/play/states', { game: 'keyword', date: today, at: 1000, state: st })).status, 401);
+assert.equal((await call('PUT', '/api/play/states', { game: 'keyword', date: today, at: 1000, state: 'x' }, 1)).status, 400);
+assert.equal((await call('PUT', '/api/play/states', { game: 'keyword', date: addDays(today, -5), at: 1000, state: st }, 1)).status, 400, 'old days are closed');
+assert.equal((await call('PUT', '/api/play/states', { game: 'keyword', date: today, at: 1000, state: { big: 'x'.repeat(5000) } }, 1)).status, 400, 'size cap');
+assert.equal((await call('PUT', '/api/play/states', { game: 'bits', date: today, at: 1000, state: st }, 1)).status, 200);
+assert.equal((await call('PUT', '/api/play/states', { game: 'bits', date: today, at: 2000, state: { ...st, guesses: ['stack', 'array'] } }, 1)).status, 200);
+await call('PUT', '/api/play/states', { game: 'bits', date: today, at: 1500, state: { ...st, guesses: [] } }, 1); // older write arrives late
+r = await call('GET', '/api/play/states', null, 1);
+assert.equal(r.json.states.length, 1);
+assert.deepEqual(r.json.states[0].state.guesses, ['stack', 'array'], 'the latest state wins, a late older write is ignored');
+assert.equal(r.json.states[0].at, 2000);
+assert.equal((await call('GET', '/api/play/states', null, 2)).json.states.length, 0, 'states are private to their player');
+// A finished game is never overwritten or listed.
+await call('POST', '/api/play/results', { game: 'bits', date: today, score: 70, ms: 40000 }, 1);
+assert.equal((await call('PUT', '/api/play/states', { game: 'bits', date: today, at: 9000, state: st }, 1)).status, 409);
+assert.equal((await call('GET', '/api/play/states', null, 1)).json.states.length, 0, 'finished games drop out of the synced states');
+
+/* --------------------------------- stats --------------------------------- */
+
+const row = (game, date, score, guesses, ms) => ({ game, date, score, guesses, ms });
+const k = gameStats('keyword', [row('keyword', '2026-11-18', 80, 3), row('keyword', '2026-11-19', 10, 6), row('keyword', '2026-11-20', 100, 1), row('keyword', '2026-11-15', 90, 2)], '2026-11-20');
+assert.equal(k.played, 4);
+assert.equal(k.wins, 3);
+assert.equal(k.current, 3, 'a loss still counts as a day played');
+assert.equal(k.best, 3);
+assert.deepEqual(k.dist.counts, [1, 1, 1, 0, 0, 0, 1], 'one each in 1, 2 and 3 guesses, one loss');
+assert.equal(bestStreakOf(['2026-11-01', '2026-11-02', '2026-11-05', '2026-11-06', '2026-11-07', '2026-11-07']), 3);
+assert.equal(bestStreakOf([]), 0);
+assert.equal(gameStats('bits', [row('bits', '2026-11-20', 80, null, 41_000), row('bits', '2026-11-19', 70, null, 52_000)], '2026-11-20').record.ms, 41_000);
+assert.equal(gameStats('buckets', [row('buckets', '2026-11-20', 40), row('buckets', '2026-11-19', 30)], '2026-11-20').wins, 1);
+assert.equal(gameStats('trace', [row('trace', '2026-11-20', 60)], '2026-11-20').dist.counts[3], 1);
+assert.equal(gameStats('squash', [], '2026-11-20').played, 0);
+assert.ok(backfillOpen('2026-01-01', '2026-11-20') && backfillOpen('2026-11-20', '2026-11-20'));
+assert.ok(!backfillOpen('2025-12-31', '2026-11-20') && !backfillOpen('2026-11-21', '2026-11-20') && !backfillOpen('nope', '2026-11-20'));
 
 console.log('play: ok');
