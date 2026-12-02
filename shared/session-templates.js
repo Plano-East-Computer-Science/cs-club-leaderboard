@@ -26,14 +26,18 @@
  *   duel:    { set, minutes, rounds, newMode, spotlight } a live duel pack and its settings.
  *   teach:   { slides, checks: [{ text, options, answer }] } concept checks:
  *        vote, talk to your neighbour, revote, reveal. answer is officer-only.
+ *   play (launch C1): { game, minutes } a daily game played live on phones,
+ *        one of PLAY_GAMES; the puzzle is picked when the host starts it
+ *        (shared/next/play/live.js), so the plan never holds an answer.
  */
 
-export const BLOCK_TYPES = ['poll', 'teach', 'hook', 'lab', 'duel', 'contest', 'show', 'speaker', 'break', 'close'];
+export const BLOCK_TYPES = ['poll', 'teach', 'hook', 'play', 'lab', 'duel', 'contest', 'show', 'speaker', 'break', 'close'];
 
 export const BLOCK_LABEL = {
   poll: 'Poll',
   teach: 'Teach',
   hook: 'Hook',
+  play: 'Play',
   lab: 'Lab',
   duel: 'Duel',
   contest: 'Contest',
@@ -64,6 +68,9 @@ export const LENGTHS = [60, 120];
 export const DEFAULT_LENGTH = 60;
 
 const LAB = { lab: { pairs: true, tiers: DEFAULT_TIERS } };
+/** Play Live (C1): the games that run in a play block. Names live in shared/next/play/core.js. */
+export const PLAY_GAMES = ['keyword', 'trace'];
+const play = (game, minutes) => ({ play: { game, minutes } });
 const PAIRS = 'Pick a tier. Driver types, navigator reads. Swap when the timer says.';
 const BREAK = b('break', 'Break', 10, 'Stretch, get water, back in ten.');
 
@@ -75,17 +82,17 @@ const BREAK = b('break', 'Break', 10, 'Stretch, get water, back in ten.');
 export const TEMPLATES = {
   build: {
     name: 'Build night',
-    blurb: 'Warm-up poll, a demo, a tiered lab in pairs, show, close.',
+    blurb: 'A Keyword warm-up on phones, a demo, a tiered lab in pairs, show, close.',
     lengths: {
       60: [
-        b('poll', 'Join and warm-up poll', 5, 'Check in, find your partner, answer the poll.'),
+        b('play', 'Join and warm-up: Keyword', 5, 'Check in, find your partner, then play Keyword on your phone.', play('keyword', 3)),
         b('hook', "Last week's best", 5, "Two members show what they built or solved last week, one minute each.", { notes: 'A member demos what they built. Ask them before the meeting.' }),
         b('lab', 'Build in pairs', 35, PAIRS, LAB),
         b('show', 'Show', 10, 'Three or four pairs, 60 seconds each.'),
         b('close', 'Close', 5, 'Next week: tell us what you want to build.'),
       ],
       120: [
-        b('poll', 'Warm-up poll', 10, 'Join, find your partner, answer the poll.'),
+        b('play', 'Warm-up: Keyword', 10, 'Join, find your partner, then play Keyword on your phone.', play('keyword', 4)),
         b('hook', "Last week's best", 10, "Two members show what they built or solved last week, one minute each.", { notes: 'A member demos what they built. Ask them before the meeting.' }),
         b('lab', 'Build in pairs', 40, PAIRS, LAB),
         BREAK,
@@ -100,13 +107,13 @@ export const TEMPLATES = {
     blurb: 'Matched races by division, with a spotlight after each round.',
     lengths: {
       60: [
-        b('hook', 'Join and practice', 5, 'Check in, then try the practice problem.'),
+        b('play', 'Join and warm-up: Trace', 5, 'Check in, then call the output of five Java snippets on your phone.', play('trace', 3)),
         b('hook', 'Tonight: duels', 5, 'Pick your division honestly. It is more fun close.'),
         b('duel', 'Three rounds', 36, 'Rounds of 9 minutes, a 3-minute spotlight after each.', { notes: 'Spotlight one solver after each round.', duel: { minutes: 9, rounds: 3 } }),
         b('close', 'Close', 5, 'Finish the ones you missed at home: they stay open in Practice.'),
       ],
       120: [
-        b('hook', 'Join and practice', 10, 'Check in, then try the practice problem.'),
+        b('play', 'Warm-up: Trace', 10, 'Check in, then call the output of five Java snippets on your phone.', play('trace', 5)),
         b('hook', 'Tonight: duels', 10, 'Pick your division honestly. It is more fun close.'),
         b('duel', 'Three rounds', 45, 'Rounds of 12 minutes, a 3-minute spotlight after each.', { notes: 'Spotlight one solver after each round.', duel: { minutes: 12, rounds: 3 } }),
         BREAK,
@@ -254,6 +261,10 @@ export function speakerOf(blocks) {
 /** Minutes a duel payload needs: rounds of play plus a 3-minute spotlight after each when on. */
 export const duelMinutes = (d) => (d ? d.rounds * (d.minutes + (d.spotlight ? 3 : 0)) : 0);
 
+function cleanPlay(p) {
+  return { game: PLAY_GAMES.includes(p?.game) ? p.game : PLAY_GAMES[0], minutes: int(p?.minutes, 3, 1, 15) };
+}
+
 function cleanContest(c) {
   const n = (v, d, max) => (Number.isFinite(Math.round(Number(v))) && Number(v) >= 0 && Number(v) <= max ? Math.round(Number(v)) : d);
   return { freeze: n(c?.freeze, 10, 60), penalty: n(c?.penalty, 20, 120) };
@@ -285,6 +296,7 @@ export function cleanBlocks(blocks) {
     if (x.type === 'speaker') out.speaker = cleanSpeaker(x.speaker);
     if (x.type === 'duel') out.duel = cleanDuel(x.duel);
     if (x.type === 'teach') out.teach = cleanTeach(x.teach);
+    if (x.type === 'play') out.play = cleanPlay(x.play);
     return out;
   });
 }
@@ -323,6 +335,7 @@ export const studentBlocks = (blocks) =>
     if (b.contest) out.contest = b.contest;
     if (b.speaker) out.speaker = { name: b.speaker.name, title: b.speaker.title, projector: b.speaker.projector };
     if (b.teach) out.teach = { slides: b.teach.slides, checks: b.teach.checks.length };
+    if (b.play) out.play = { game: b.play.game, minutes: b.play.minutes };
     return out;
   });
 

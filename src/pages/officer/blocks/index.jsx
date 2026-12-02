@@ -9,6 +9,7 @@
 import SpeakerEditor from './SpeakerEditor.jsx';
 import DuelEditor from './DuelEditor.jsx';
 import TeachEditor from './TeachEditor.jsx';
+import PlayEditor from './PlayEditor.jsx';
 
 export default function BlockPayload({ block, onChange, planId, firstSpeaker }) {
   if (block.type === 'speaker') {
@@ -17,5 +18,6 @@ export default function BlockPayload({ block, onChange, planId, firstSpeaker }) 
   }
   if (block.type === 'duel') return <DuelEditor value={block.duel} onChange={(duel) => onChange({ duel })} blockMinutes={block.minutes} />;
   if (block.type === 'teach') return <TeachEditor value={block.teach} onChange={(teach) => onChange({ teach })} />;
+  if (block.type === 'play') return <PlayEditor value={block.play} onChange={(play) => onChange({ play })} blockMinutes={block.minutes} />;
   return null;
 }
