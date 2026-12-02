@@ -256,3 +256,18 @@ Test on dev:
 4. /showcase and /start signed out.
 
 Roll back: revert any one PR. New tables stay, unused.
+
+## Wave 14: launch wave F, last before live (2026-12-02)
+
+| PR | What |
+| --- | --- |
+| Home and club project | Today's Keyword playable from the front door, a Play row on Today, and a club open-source board on Build that lists the club repo's open issues (officers set the repo in HQ). New table `club_issues` (migration 031). |
+| Signed-in QA fixes | A full signed-in walk of every door, HQ and a held meeting with two phones. Fixed: Compete scrolled sideways on phones, the code editor kept the name "Java code" on the Python tab, and Today on a Wednesday showed next week's plan as today's meeting. |
+
+Test on dev:
+1. / signed out: play today's Keyword from the front door.
+2. Today signed in: the Play row; on a Wednesday with no plan for today, no meeting card claims one.
+3. Compete on a phone: no sideways scroll.
+4. HQ Settings: set the club repo; Build shows its open issues.
+
+Roll back: revert either PR. The new table stays, unused.

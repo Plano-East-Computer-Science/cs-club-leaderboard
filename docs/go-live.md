@@ -4,7 +4,7 @@ About 20 minutes. You run it; it needs your Cloudflare login (`npx wrangler logi
 
 ## Before
 
-1. On dev, sign in and walk the test steps of waves 9 to 15 in `docs/dev-waves.md`, at least:
+1. On dev, sign in and walk the test steps of waves 9 to 14 in `docs/dev-waves.md`, at least:
    Present on projector with the teacher PC's two monitors, Play Live with two phones, an AP CSA
    lesson saving progress, a Future tracker item, and your own profile at /me.
 2. Merge club-os into main: open a PR from `club-os` to `main` on GitHub and merge it. Pushing
