@@ -4,7 +4,7 @@
  * Nothing is locked; tapping any rung on the path puts it in the big card.
  * Signed out, the board is the same with no progress.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../lib/api.js';
 import { PageHead } from '../components/Pane.jsx';
@@ -12,6 +12,7 @@ import { useReveal } from '../lib/ui.js';
 import CodeforcesPanel from '../components/CodeforcesPanel.jsx';
 import { TRACKS, PLACEMENT, ladderOf, nextRung, rungStates, hostOf, trackOf } from '../../shared/board.js';
 
+const FeaturedCourses = lazy(() => import('../next/learn/Catalog.jsx')); // AP CSA course card
 const fmtDay = (iso) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 
 function Pips({ n }) {
@@ -231,6 +232,9 @@ export default function Arena() {
             <Placement onDone={(p) => { setD({ ...d, placement: p }); setTrack(p.focus); }} />
           ) : (
             <>
+              <div className="lr ar-course">
+                <Suspense fallback={null}><FeaturedCourses compact /></Suspense>
+              </div>
               <div className="ar-tracks" role="tablist" aria-label="Tracks">
                 {TRACKS.map((x) => {
                   const bx = boards[x.id];
@@ -296,7 +300,7 @@ export default function Arena() {
                   })}
                   <li className="ar-foot">
                     Predict a hidden column with pandas in the <Link className="uline g" to="/arena/data">data challenges</Link>, or play the simulated <Link className="uline g" to="/arena/quant">quant game</Link>.{' '}
-                    The club's own courses are still at <Link className="uline" to="/learn">/learn</Link>.
+                    All the courses are under <Link className="uline" to="/learn">Learn</Link>.
                     {d.signedIn && d.placement && (
                       <>
                         {d.placement.fromCompass && ' Your starting squares come from your compass answers.'}{' '}
