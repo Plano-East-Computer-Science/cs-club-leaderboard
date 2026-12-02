@@ -27,6 +27,10 @@ on:
         description: Make the one account that signed in in the last 30 minutes lead
         type: boolean
         default: false
+      lead_name:
+        description: With the LEAD_EMAIL secret, the name for the account if it is new
+        required: false
+        default: ''
 
 concurrency:
   group: deploy-live
@@ -130,9 +134,29 @@ jobs:
   lead:
     if: inputs.make_lead && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    env:
+      LEAD_EMAIL: ${{ secrets.LEAD_EMAIL }}
     steps:
       - uses: actions/checkout@v4
+      # With the LEAD_EMAIL repo secret set: that address becomes lead (the account is created
+      # if it has never signed in; signing in later keeps the role). The secret keeps the
+      # address out of this public repo's logs. Without it: the one recent sign-in, below.
+      - name: Make the LEAD_EMAIL account lead
+        if: env.LEAD_EMAIL != ''
+        env:
+          LEAD_NAME: ${{ inputs.lead_name }}
+        run: |
+          email=$(tr 'A-Z' 'a-z' <<<"$LEAD_EMAIL" | tr -d '[:space:]')
+          [[ "$email" =~ ^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]+$ ]] || { echo "LEAD_EMAIL is not an email address"; exit 1; }
+          name=${LEAD_NAME:-Lead}
+          [[ "$name" =~ ^[A-Za-z][A-Za-z\ .-]{0,39}$ ]] || { echo "lead_name: letters, spaces, dots and hyphens only"; exit 1; }
+          npx --yes wrangler@4 d1 execute "$DB" --remote --command \
+            "INSERT INTO users (email, name, role) VALUES ('$email', '$name', 'lead') ON CONFLICT(email) DO UPDATE SET role = 'lead'" \
+            | grep -E '"changes"'
+          npx --yes wrangler@4 d1 execute "$DB" --remote --command \
+            "SELECT role FROM users WHERE email = '$email'" | grep -E '"role"'
       - name: Make the one recent sign-in lead
+        if: env.LEAD_EMAIL == ''
         run: |
           recent="deleted_at IS NULL AND last_seen >= datetime('now','-30 minutes')"
           npx --yes wrangler@4 d1 execute "$DB" --remote --command \
