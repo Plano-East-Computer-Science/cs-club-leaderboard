@@ -98,7 +98,7 @@ await check('a mentor linked to an account sees mentees by first name only; nobo
   const r = await call('/me/mentoring', { cookie: lee.cookie });
   assert.deepEqual(r.body.mentoring.map((m) => m.first_name), ['Maya']);
   assert.ok(!r.text.includes('Patel') && !r.text.includes('maya@example.com'), 'first name only');
-  assert.equal((await call('/me/mentoring', { cookie: sam.cookie })).body.mentoring.length, 0, 'not another member's mentees');
+  assert.equal((await call('/me/mentoring', { cookie: sam.cookie })).body.mentoring.length, 0, 'not another member mentees');
   assert.equal((await call('/me/mentoring', { cookie: maya.cookie })).body.mentoring.length, 0);
   await call(`/admin/hub/alumni/${alum}/link`, { cookie: officer, method: 'POST', body: { email: '' } });
   assert.equal((await call('/me/mentoring', { cookie: lee.cookie })).body.mentoring.length, 0, 'unlinked');
