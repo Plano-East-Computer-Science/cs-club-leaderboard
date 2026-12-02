@@ -327,7 +327,7 @@ function InRoom({ code }) {
         <div className="min-w-0">
           <p className="eyebrow">
             room {code}
-            {state?.session.kind === 'dropin' ? ', drop-in' : block ? `, ${state.session.cur + 1} of ${state.session.blocks.length}` : ''}
+            {state?.session.kind === 'dropin' ? ', drop-in' : block && !state.ended ? `, ${state.session.cur + 1} of ${state.session.blocks.length}` : ''}
           </p>
           <h1 className="display truncate text-3xl font-extrabold">{state?.ended ? 'Meeting ended' : state?.session.kind === 'dropin' ? 'Panther Pause' : block?.title ?? 'Starting soon'}</h1>
           <p className="mono text-xs" role="status" style={{ color: 'var(--ink-soft)' }}>
