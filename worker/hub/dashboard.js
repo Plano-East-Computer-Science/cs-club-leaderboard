@@ -21,6 +21,8 @@ import { rankInfo } from './standings.js';
 import { nextPublicPlan } from './planner.js';
 import { whenLabel } from '../../shared/planner.js';
 import { pathwayNextFor } from './pathways.js';
+import { ladderOf, nextStep, isInSite, placementFromCompass, TRACK_IDS } from '../../shared/board.js';
+import { threeThings } from '../../shared/three-things.js';
 
 export { streakOf };
 
@@ -143,6 +145,51 @@ export function neighbours(rows, me) {
 /** Compass path to Arena track (shared/board.js names). */
 const TRACK = { contest: 'contest', builder: 'build', ai: 'ai', data: 'data', cyber: 'cyber' };
 
+const json = (s, fallback) => {
+  try {
+    return JSON.parse(s) ?? fallback;
+  } catch {
+    return fallback;
+  }
+};
+
+/**
+ * The member's next Practice step: their Board placement (or compass) picks the
+ * track and start level, shared/board.js nextStep picks the rung. Null when
+ * there is no ladder yet or it is finished.
+ */
+async function practiceStepFor(db, userId, me) {
+  const placed = await db.prepare('SELECT start, focus FROM board_placement WHERE user_id = ?').bind(userId).first();
+  const p = placed
+    ? { start: json(placed.start, {}), focus: placed.focus }
+    : placementFromCompass(json(me?.compass, null), me?.path);
+  const track = TRACK_IDS.includes(p?.focus) ? p.focus : 'contest';
+  const rungs = (await db.prepare('SELECT id, track, tier, ord, title, url, difficulty, hidden FROM rungs WHERE track = ? AND hidden = 0').bind(track).all()).results;
+  const progress = Object.fromEntries(
+    (await db.prepare(`SELECT rung_id, status FROM rung_progress WHERE user_id = ?`).bind(userId).all()).results.map((r) => [r.rung_id, { status: r.status }])
+  );
+  const step = nextStep(ladderOf(rungs, track), progress, p?.start?.[track] ?? 1);
+  return step ? { title: step.title, to: step.url, external: !isInSite(step.url) } : null;
+}
+
+/** Saved opportunities and tracker items as one list of { title, deadline, status?, to? }. */
+async function deadlineSources(db, userId) {
+  const saved = (
+    await db
+      .prepare(
+        `SELECT o.title, o.deadline FROM opportunity_interest i JOIN opportunities o ON o.id = i.opportunity_id
+         WHERE i.user_id = ? AND o.deadline IS NOT NULL`
+      )
+      .bind(userId)
+      .all()
+  ).results.map((o) => ({ title: o.title, deadline: o.deadline, to: `/opportunities?q=${encodeURIComponent(o.title)}` }));
+  const tracked = (await db.prepare('SELECT data FROM future_tracker WHERE user_id = ?').bind(userId).all()).results
+    .map((r) => json(r.data, null))
+    .filter((t) => t?.deadline)
+    .map((t) => ({ title: t.title, deadline: t.deadline, status: t.status }));
+  return [...saved, ...tracked];
+}
+
 /**
  * The open room members can join right now, or null: { code, title, since, here }.
  * Today and the app shell's Live pill both read this, so they never disagree.
@@ -170,7 +217,7 @@ dashboardRouter.get('/me/dashboard', requireUser, async (c) => {
   const now = new Date();
   const today = now.toISOString().slice(0, 10);
 
-  const me = await db.prepare('SELECT path, compass_at FROM users WHERE id = ?').bind(user.id).first();
+  const me = await db.prepare('SELECT path, compass_at, compass FROM users WHERE id = ?').bind(user.id).first();
   const path = PATHS[me?.path] ? me.path : null;
 
   /* 1. next meeting: a live room, else what officers wrote on the Join page */
@@ -204,7 +251,8 @@ dashboardRouter.get('/me/dashboard', requireUser, async (c) => {
 
   // Daily problem (C3): offered when the bank has one today and you have not solved it.
   const dailyDate = chicagoDate(now);
-  const dailyOn = Boolean(await problemFor(db, dailyDate));
+  const dailyRow = await problemFor(db, dailyDate);
+  const dailyOn = Boolean(dailyRow);
   const dailyDone = dailyOn && Boolean(await db.prepare('SELECT 1 AS x FROM daily_results WHERE user_id = ? AND date = ?').bind(user.id, dailyDate).first());
   // Arena (C1): offered when the board has rungs; an unfinished one on your track comes back first.
   const arenaOn = Boolean(await db.prepare('SELECT 1 AS x FROM rungs WHERE hidden = 0 LIMIT 1').first());
@@ -276,8 +324,17 @@ dashboardRouter.get('/me/dashboard', requireUser, async (c) => {
     await db.prepare('SELECT id, title, track FROM projects WHERE user_id = ? AND hidden = 0 ORDER BY created_at DESC LIMIT 3').bind(user.id).all()
   ).results;
 
+  // Launch D1: the three things for this week, in the club's own day.
+  const three = threeThings({
+    practice: await practiceStepFor(db, user.id, me),
+    daily: dailyOn ? { available: true, done: dailyDone, title: dailyRow.title } : null,
+    deadlines: await deadlineSources(db, user.id),
+    today: dailyDate,
+  });
+
   return c.json({
     user: { id: user.id, name: user.name, student_id: user.student_id },
+    three,
     path,
     compassDue: !me?.compass_at,
     meeting,
