@@ -202,7 +202,7 @@ function Shell() {
           <Route path="/cyber" element={<Cyber />} />
           <Route path="/quests" element={<Quests />} />
           <Route path="/ideas" element={<Ideas />} />
-          <Route path="/research" element={<Moved to="/opportunities" />} />
+          <Route path="/research" element={<Moved to="/future" />} />
           <Route path="/alumni" element={<Alumni />} />
           <Route path="/daily" element={<Daily />} />
           <Route path="/arena" element={<Moved to="/practice" />} />
