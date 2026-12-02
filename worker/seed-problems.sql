@@ -1,5 +1,124 @@
 -- GENERATED FILE -- edit shared/courses*.js and run `npm run build:problems`.
 -- Safe to re-run: existing slugs are left alone.
+INSERT OR IGNORE INTO problems (slug, title, body, difficulty, tags, starter, cases, solution, source_url, status, created_by) VALUES ('python-from-zero-print', 'Print something', 'A program is a list of instructions the computer follows from top to bottom. The first instruction to learn is `print`, which shows text on the screen.
+
+```python
+print("Hello, world")
+print("I can code")
+```
+
+That shows two lines, one per `print`. Text goes inside quotes. Numbers do not need them: `print(2 + 3)` shows `5`.
+
+Your turn: print the line `Hello, club` and then, on a second line, the answer to `6 * 7`.', 1, 'cp', '# print the two lines
+', '[{"stdin":"","stdout":"Hello, club\n42"}]', 'print("Hello, club")
+print(6 * 7)
+', '', 'live', 'import');
+INSERT OR IGNORE INTO problems (slug, title, body, difficulty, tags, starter, cases, solution, source_url, status, created_by) VALUES ('python-from-zero-variables', 'Variables hold values', 'A **variable** is a name for a value, so you can use it again. Use `=` to store a value, then use the name.
+
+```python
+price = 4
+count = 3
+total = price * count
+print(total)        # shows 12
+```
+
+Read `=` as "store". It does not mean "equals" like in math. Text works too: `name = "Sam"`. With f-strings you can drop variables into a sentence:
+
+```python
+print(f"{name} bought {count} tickets")
+```
+
+Your turn: a movie ticket costs 9 dollars and you buy 4. Store both in variables, then print `Total: 36` using an f-string.', 1, 'cp', 'price = 9
+count = 4
+# print the total with an f-string
+', '[{"stdin":"","stdout":"Total: 36"}]', 'price = 9
+count = 4
+print(f"Total: {price * count}")
+', '', 'live', 'import');
+INSERT OR IGNORE INTO problems (slug, title, body, difficulty, tags, starter, cases, solution, source_url, status, created_by) VALUES ('python-from-zero-input', 'Ask for input', '`input()` reads one line that someone typed. In contests and in this course the lines come from the test, but it works the same as typing.
+
+```python
+name = input()
+print(f"Hi, {name}")
+```
+
+`input()` always gives you **text**. To do math, convert it with `int()` (whole numbers):
+
+```python
+age = int(input())
+print(age + 1)
+```
+
+Your turn: read a whole number and print its double. For input `21`, print `42`.', 1, 'cp', 'n = int(input())
+# print n doubled
+', '[{"stdin":"21\n","stdout":"42"},{"stdin":"0\n","stdout":"0"},{"stdin":"-4\n","stdout":"-8"}]', 'n = int(input())
+print(n * 2)
+', '', 'live', 'import');
+INSERT OR IGNORE INTO problems (slug, title, body, difficulty, tags, starter, cases, solution, source_url, status, created_by) VALUES ('python-from-zero-if', 'Decide with if', '`if` runs some lines only when a condition is true. The lines that belong to it are **indented** (four spaces). `else` covers everything else.
+
+```python
+score = int(input())
+if score >= 50:
+    print("pass")
+else:
+    print("try again")
+```
+
+Comparisons you can use: `==` (equal), `!=` (not equal), `<`, `>`, `<=`, `>=`. Note `==` has two equals signs, because a single `=` already means "store".
+
+Your turn: read a whole number. Print `even` if it is even and `odd` if not. The remainder operator `n % 2` gives 0 for even numbers.', 1, 'cp', 'n = int(input())
+# print even or odd
+', '[{"stdin":"4\n","stdout":"even"},{"stdin":"7\n","stdout":"odd"},{"stdin":"0\n","stdout":"even"}]', 'n = int(input())
+if n % 2 == 0:
+    print("even")
+else:
+    print("odd")
+', '', 'live', 'import');
+INSERT OR IGNORE INTO problems (slug, title, body, difficulty, tags, starter, cases, solution, source_url, status, created_by) VALUES ('python-from-zero-loops', 'Repeat with loops', 'A **loop** repeats lines for you. `for i in range(n)` runs its indented lines n times, with `i` counting 0, 1, 2 and so on.
+
+```python
+for i in range(3):
+    print("hi")        # shows hi three times
+```
+
+Loops are how programs add things up:
+
+```python
+total = 0
+for i in range(1, 4):  # 1, 2, 3 (the end is not included)
+    total = total + i
+print(total)           # shows 6
+```
+
+Your turn: read a number n and print the sum of 1 + 2 + ... + n. For `5`, print `15`.', 1, 'cp', 'n = int(input())
+total = 0
+# loop from 1 to n, adding each number
+print(total)
+', '[{"stdin":"5\n","stdout":"15"},{"stdin":"1\n","stdout":"1"},{"stdin":"100\n","stdout":"5050"}]', 'n = int(input())
+total = 0
+for i in range(1, n + 1):
+    total += i
+print(total)
+', '', 'live', 'import');
+INSERT OR IGNORE INTO problems (slug, title, body, difficulty, tags, starter, cases, solution, source_url, status, created_by) VALUES ('python-from-zero-lists', 'Keep many values in a list', 'A **list** holds many values in order. Square brackets make one, and `len` tells you how long it is.
+
+```python
+scores = [70, 85, 60]
+print(scores[0])        # 70, counting starts at 0
+scores.append(90)       # add to the end
+print(len(scores))      # 4
+for s in scores:
+    print(s)
+```
+
+A very common contest line reads many numbers at once: `nums = list(map(int, input().split()))` turns `3 9 2` into `[3, 9, 2]`. Then `sum(nums)`, `max(nums)` and `min(nums)` work on it.
+
+Your turn: the input is one line of whole numbers separated by spaces. Print the largest one, then on the next line how many numbers there were. For `3 9 2`, print `9` then `3`.', 1, 'cp', 'nums = list(map(int, input().split()))
+# print the largest, then how many
+', '[{"stdin":"3 9 2\n","stdout":"9\n3"},{"stdin":"-5 -2 -8 -1\n","stdout":"-1\n4"},{"stdin":"42\n","stdout":"42\n1"}]', 'nums = list(map(int, input().split()))
+print(max(nums))
+print(len(nums))
+', '', 'live', 'import');
 INSERT OR IGNORE INTO problems (slug, title, body, difficulty, tags, starter, cases, solution, source_url, status, created_by) VALUES ('python-contests-sum-two', 'Add two numbers', 'The input is one line with two integers separated by a space. Print their sum.', 1, 'cp', 'a, b = map(int, input().split())
 # print the sum
 ', '[{"stdin":"3 4\n","stdout":"7"},{"stdin":"-5 12\n","stdout":"7"},{"stdin":"1000000 2000000\n","stdout":"3000000"}]', 'a, b = map(int, input().split())
