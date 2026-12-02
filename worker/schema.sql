@@ -1047,3 +1047,17 @@ CREATE TABLE IF NOT EXISTS lesson_progress (
   updated_at TEXT    NOT NULL DEFAULT (datetime('now')),
   PRIMARY KEY (user_id, course, lesson)
 );
+
+/* ======================== Launch A2: Future door ======================== */
+-- The student's own tracker of opportunities and applications. One JSON
+-- item per row (validated by shared/next/future/tracker.js), keyed by
+-- (user_id, id) so nobody can touch another member's items. Owned by
+-- worker/hub/future.js.
+CREATE TABLE IF NOT EXISTS future_tracker (
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  id         TEXT    NOT NULL,
+  data       TEXT    NOT NULL,
+  created_at TEXT    NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT    NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (user_id, id)
+);

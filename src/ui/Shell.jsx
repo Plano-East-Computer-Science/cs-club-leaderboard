@@ -1,20 +1,20 @@
 /**
- * The app shell (Wave 4): top bar with the five doors, the Live pill, search,
- * HQ for officers and the account menu; bottom tabs on phones; a slim footer.
+ * The app shell (Wave 4): top bar with the six doors, the Live pill, search,
+ * HQ for officers and the account button; bottom tabs on phones; a slim footer.
  * Replaces the tmux tab bar, the "ls all" panel, the status line and the
  * footer site map. Every route renders inside it.
  */
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import * as RTooltip from '@radix-ui/react-tooltip';
-import { MagnifyingGlass, Gauge, UserCircle, GearSix, SignOut, Files } from '@phosphor-icons/react';
+import { MagnifyingGlass, Gauge } from '@phosphor-icons/react';
 import { api } from '../lib/api.js';
 import { useData } from '../lib/data.jsx';
 import { initials } from '../lib/format.js';
 import { SubscribeBox } from '../components/Subscribe.jsx';
-import { DOORS } from './doors.js';
+import { DOORS, isMePath } from './doors.js';
 import { Button, cx } from './primitives.jsx';
-import { Menu, ToastProvider } from './overlays.jsx';
+import { ToastProvider } from './overlays.jsx';
 import CommandPalette from './CommandPalette.jsx';
 
 /* -------------------------------- session -------------------------------- */
@@ -74,26 +74,14 @@ export function LivePill({ live, className }) {
   );
 }
 
-function AccountMenu({ user, onSignOut }) {
+/** Me lives here, not in the door bar: initials when signed in, "Sign in" when not. One tap opens /me. */
+function AccountButton({ user, on }) {
   const first = (user.name || '').split(' ')[0] || 'Account';
   return (
-    <Menu
-      label="Account"
-      trigger={
-        <button type="button" className="ui-avbtn" aria-label={`Account menu for ${user.name}`}>
-          <span className="ui-av ui-av--gold" aria-hidden="true">{initials(user.name) || '?'}</span>
-          <span className="ui-avbtn__n">{first}</span>
-        </button>
-      }
-      items={[
-        { heading: user.email },
-        { label: 'Your portfolio', icon: UserCircle, to: '/me' },
-        { label: 'Points record', icon: Files, to: user.student_id ? `/student/${user.student_id}` : '/me' },
-        { label: 'Account', icon: GearSix, to: '/signin' },
-        { separator: true },
-        { label: 'Sign out', icon: SignOut, onSelect: onSignOut },
-      ]}
-    />
+    <Link to="/me" className="ui-avbtn" aria-label={`Me: ${user.name || 'your account'}`} aria-current={on ? 'page' : undefined}>
+      <span className="ui-av ui-av--gold" aria-hidden="true">{initials(user.name) || '?'}</span>
+      <span className="ui-avbtn__n">{first}</span>
+    </Link>
   );
 }
 
@@ -102,14 +90,8 @@ const isOfficerRole = (u) => u?.role === 'officer' || u?.role === 'lead';
 /* --------------------------------- TopBar --------------------------------- */
 
 export function TopBar({ onSearch }) {
-  const { user, live, refresh } = useSession();
+  const { user, live } = useSession();
   const { pathname } = useLocation();
-  const navigate = useNavigate();
-  const signOut = async () => {
-    await api.post('/auth/logout').catch(() => {});
-    await refresh();
-    navigate('/');
-  };
   return (
     <header className="ui-top">
       <div className="ui-top__in">
@@ -139,7 +121,7 @@ export function TopBar({ onSearch }) {
             </NavLink>
           )}
           {user ? (
-            <AccountMenu user={user} onSignOut={signOut} />
+            <AccountButton user={user} on={isMePath(pathname)} />
           ) : pathname === '/' || pathname === '/signin' ? null : (
             // The front door already carries "Sign in" next to its one primary button.
             <Button to="/signin" variant="secondary" className="ui-top__signin">Sign in</Button>
