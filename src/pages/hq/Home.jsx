@@ -287,7 +287,11 @@ export default function Home() {
 
   return (
     <>
-      <PageHeader title="This week" subtitle={d ? `${today}. What needs you before the next meeting.` : 'What needs you before the next meeting.'} />
+      <PageHeader
+        title="This week"
+        subtitle={d ? `${today}. What needs you before the next meeting.` : 'What needs you before the next meeting.'}
+        actions={<Button variant="ghost" to="/hq/meetings/playbook">Officer playbook</Button>}
+      />
       {state.error && !d && <ErrorState onRetry={state.reload}>{state.error}</ErrorState>}
       {!d && !state.error && <HomeSkeleton />}
       {d && (

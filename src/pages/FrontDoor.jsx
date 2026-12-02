@@ -8,7 +8,7 @@
  * come from the database. Club photos go in the PHOTOS slots below.
  */
 import { useMemo, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowRight, CalendarBlank, Image as ImageIcon } from '@phosphor-icons/react';
 import { useData } from '../lib/data.jsx';
 import { useApi } from '../lib/ui.js';
@@ -233,7 +233,7 @@ export default function FrontDoor() {
             <h3 className="ui-heading">How points work</h3>
             {club ? (
               <ul className="fd-points__list">
-                {club.points.map((p) => (
+                {[...club.points].sort((a, b) => b.points - a.points).slice(0, 4).map((p) => (
                   <li key={p.kind}>
                     <span className="fd-points__l">
                       {p.label}
@@ -246,6 +246,7 @@ export default function FrontDoor() {
             ) : (
               <Skeleton kind="block" />
             )}
+            <p className="ui-small"><Link to="/compete#points">See the full points table</Link></p>
           </div>
         </section>
       </div>

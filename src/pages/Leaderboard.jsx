@@ -116,9 +116,9 @@ export default function Leaderboard() {
       </section>
 
       {club && (
-        <section className="sec">
+        <section className="sec" id="points">
           <div className="wrap">
-            <h2>How points work <small>cat points.conf</small></h2>
+            <h2>How points work</h2>
             <div className="st-points">
               {club.points.map((p) => (
                 <div key={p.kind} className="prow">

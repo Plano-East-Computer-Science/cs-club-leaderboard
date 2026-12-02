@@ -14,7 +14,7 @@ export const DOORS = [
     label: 'Practice',
     to: '/practice',
     icon: Code,
-    match: (p) => under(p, ['/practice', '/arena', '/p', '/daily', '/learn', '/puzzles', '/research', '/curriculum']),
+    match: (p) => under(p, ['/practice', '/arena', '/p', '/daily', '/learn']),
   },
   {
     id: 'build',

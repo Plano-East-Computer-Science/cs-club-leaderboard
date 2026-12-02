@@ -176,3 +176,22 @@ Test on dev (any device, signed out):
 Still to do by an officer in HQ (data, not code): Google Classroom code for /join, the meetings calendar link, dated deadlines, and content for the empty boards.
 
 Roll back: Revert this PR. No database changes.
+
+## Wave 9: launch wave A (2026-12-01)
+
+Built by three agents from `docs/launch-brief.md`, merged and tested together (48 test files, build).
+
+| PR | What |
+| --- | --- |
+| AP CSA | The full AP CSA course from `next` (31 lessons, 4 FRQ sets, Java runs in the page) at /learn/ap-csa, featured on /learn and the Practice board. New table `lesson_progress`. |
+| Future door | A sixth door, Future: one opportunities board with list, calendar and program library views, a college plan and an application tracker. Me moves to an account button in the top bar (Sign out is on /me). Compete keeps Standings and Competitions. /opportunities and /calendar redirect. New table `future_tracker`. |
+| Cleanup and kits | Removed Curriculum, Problem of the Week, Research and the editor lab (old URLs redirect). Full points table only on Standings. About links Cyber and past seasons. HQ Meetings gets Kits (ten meeting kits that fill a plan) and the officer Playbook. |
+
+Test on dev:
+1. Phone: six tabs, Future last; the account button or Sign in sits top right on every page but Home.
+2. Practice > AP CSA: open lesson 1, run the Java, finish a step. Signed in, reload: progress stays.
+3. Future: switch List, Calendar, Program library; add one to your tracker; open College plan.
+4. /curriculum, /puzzles, /research, /arena all land somewhere sensible.
+5. HQ > Meetings > Kits: pick the speaker kit, "Plan from this kit", the plan fills.
+
+Roll back: revert any one PR. New tables stay, unused.

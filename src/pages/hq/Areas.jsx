@@ -24,16 +24,13 @@ import DataAdmin from '../officer/Data.jsx';
 import ReaderAdmin from '../officer/Reader.jsx';
 import Handoff from '../officer/Handoff.jsx';
 import AlumniAdmin from '../officer/Alumni.jsx';
-import ResearchAdmin from '../officer/Research.jsx';
 import QuantAdmin from '../officer/Quant.jsx';
 import {
   BadgesTab,
   OpportunitiesTab,
   QueueTab,
   OfficersTab,
-  CurriculumTab,
   CompetitionsTab,
-  PuzzlesTab,
   EmailTab,
   TextTab,
   BackupTab,
@@ -89,10 +86,7 @@ export const Library = () => (
       { path: 'ctf', label: 'CTF', C: CtfAdmin },
       { path: 'data', label: 'Data challenges', C: DataAdmin },
       { path: 'opportunities', label: 'Opportunities', C: Opportunities },
-      { path: 'research', label: 'Research', C: ResearchAdmin },
       { path: 'quant', label: 'Quant', C: QuantAdmin },
-      { path: 'puzzles', label: 'Puzzles', C: PuzzlesTab },
-      { path: 'curriculum', label: 'Curriculum', C: CurriculumTab },
     ]}
   />
 );
