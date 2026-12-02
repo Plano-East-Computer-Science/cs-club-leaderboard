@@ -199,6 +199,19 @@ The admin panel's Pending tab already links straight to this workflow.
 4. **Page text** → set the club name, meeting times, Discord link, and officer list.
 5. Give students the plain domain. Keep `/admin` and the password to officers.
 
+### Officer accounts (first lead)
+
+Officers sign in with their own club account; the role on that account decides what they can do
+(`member`, `officer`, `lead`). Only a lead can change roles, and the last lead can never be removed.
+To set up the first lead after running `worker/migrations/004-roles.sql`:
+
+1. The future lead signs in once at `/signin` so their account exists.
+2. Someone with `ADMIN_PASSWORD` opens `/officer`, chooses **Use the shared password (break-glass)**,
+   and signs in. The shared password acts as a lead.
+3. **Team** → search the name → set the role to `lead`.
+4. From then on, leads promote other officers from Team. Keep the shared password for emergencies:
+   every action taken with it is logged as "shared login".
+
 ---
 
 ## Changing things later
@@ -240,6 +253,10 @@ npx wrangler d1 execute cs-club --local --file worker/migrations/001-members-and
 npx wrangler d1 execute cs-club --local --file worker/migrations/002-subscribers.sql
 ```
 
+```bash
+npx wrangler d1 execute cs-club --local --file worker/migrations/004-roles.sql
+```
+
 ---
 
 ## If something goes wrong
@@ -256,3 +273,39 @@ npx wrangler d1 execute cs-club --local --file worker/migrations/002-subscribers
 **The weekly search never runs** — GitHub disables scheduled workflows in repos with no activity for 60 days. Open the Actions tab and press **Run workflow** to wake it up.
 
 **You lost data** — Admin → Backup → restore your most recent downloaded file.
+
+## Upgrading the live database to the club-os build
+
+The live database predates accounts-era columns, and `CREATE TABLE IF NOT EXISTS`
+in `worker/schema.sql` never adds a column to a table that already exists. So on
+the existing database, run the migrations FIRST (they add the columns), then the
+schema (it adds the new tables and indexes), then the seeds. Each migration is
+run-once; on a second run it stops at the first `ALTER` with "duplicate column
+name", which is harmless.
+
+```
+npx wrangler d1 execute cs-club --remote --file worker/migrations/004-roles.sql
+npx wrangler d1 execute cs-club --remote --file worker/migrations/005-compass.sql
+npx wrangler d1 execute cs-club --remote --file worker/migrations/006-integrations.sql
+npx wrangler d1 execute cs-club --remote --file worker/migrations/007-safety.sql
+npx wrangler d1 execute cs-club --remote --file worker/migrations/008-sessions.sql
+npx wrangler d1 execute cs-club --remote --file worker/migrations/009-trust.sql
+npx wrangler d1 execute cs-club --remote --file worker/migrations/011-gateway-rooms.sql
+npx wrangler d1 execute cs-club --remote --file worker/migrations/012-signin-code.sql
+npx wrangler d1 execute cs-club --remote --file worker/schema.sql
+npx wrangler d1 execute cs-club --remote --file worker/seed-problems.sql
+npx wrangler d1 execute cs-club --remote --file worker/seed-rungs.sql
+```
+
+If the live database has never had accounts (no `users` table yet, which is
+the case while the live site runs `main`), migrations 004 to 009 report
+"no such table: users". That is also harmless: `schema.sql` then creates
+`users` with every column. Both paths were checked against copies of the
+`main` and `hub-accounts` schemas on 2026-11-17.
+
+Add any later migration (010 and up) to the list in number order, before
+`schema.sql`. A brand-new database needs only `schema.sql` and the seeds: its
+`CREATE TABLE` statements already include every column.
+
+Then: `npx wrangler secret put GITHUB_TOKEN` (optional), set the Discord webhook
+under Admin, Page text, and make the first lead (see above).

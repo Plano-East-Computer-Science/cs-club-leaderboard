@@ -158,7 +158,7 @@ The member in first place at the end of the year wins a pair of Meta Ray-Bans.
 Check the club Discord and the school announcements for the current meeting time and room.');
 INSERT OR IGNORE INTO settings (key, value) VALUES ('discord_url', '');
 INSERT OR IGNORE INTO settings (key, value) VALUES ('email', '');
-INSERT OR IGNORE INTO settings (key, value) VALUES ('join_intro', 'No experience needed. Beginners and returning competitors are both covered -- see the Curriculum page for what that looks like week to week.');
+INSERT OR IGNORE INTO settings (key, value) VALUES ('join_intro', 'No experience needed. Beginners and returning competitors are both covered.');
 INSERT OR IGNORE INTO settings (key, value) VALUES ('join_consent_url', 'https://myforms.pisd.edu/Forms/ParentClubConsent');
 INSERT OR IGNORE INTO settings (key, value) VALUES ('join_classroom_code', '');
 INSERT OR IGNORE INTO settings (key, value) VALUES ('join_meeting_info', '');

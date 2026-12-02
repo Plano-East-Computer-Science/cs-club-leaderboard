@@ -1,0 +1,19 @@
+/* Launch D2: plain labels. Terminal-style pane headers and eyebrows become ordinary sans text;
+   CTF and Cyber opt back in with the `term` class. Also the hint ladder and editorial blocks. */
+.pn:not(.term) .pane-h,
+.pn:not(.term) .pane-h b,
+.eyebrow,
+.eb,
+.phd .eb{font-family:var(--sans)}
+.pn:not(.term) .pane-h{font-size:13px;color:var(--dim)}
+.pn:not(.term) .pane-h b{color:var(--ink);font-weight:600}
+.eyebrow,.eb{font-size:13px}
+
+.hints{display:grid;gap:8px;margin-bottom:16px}
+.hints h2{font-size:1rem;font-weight:600;margin:0}
+.hints p{margin:0}
+.hints ol{margin:0;padding-left:22px;display:grid;gap:6px;list-style:decimal}
+.hints-note{font-size:13px;color:var(--dim)}
+.ed-official{border-left:2px solid var(--gold);padding:2px 0 2px 12px;margin-bottom:14px}
+.ed-official h3{font-size:.95rem;font-weight:600;margin:0 0 4px}
+.ed-solvers{font-size:13px;color:var(--dim);margin:0 0 10px}

@@ -1,0 +1,75 @@
+/* The one profile page: /me, /student/:id, /u/:id. Tokens are in index.css. */
+
+.pf2{display:grid;gap:24px;align-content:start}
+.pf2-head{display:flex;align-items:center;gap:20px}
+.pf2-av{flex:none;display:grid;place-items:center;width:76px;height:76px;border-radius:50%;background:color-mix(in srgb,var(--c,var(--gold)) 16%,var(--s1));border:2px solid var(--c,var(--gold));font:800 28px var(--disp);color:var(--t1)}
+.pf2-pills{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
+.pf2-since{font-size:13px;color:var(--t3)}
+@media(max-width:560px){.pf2-av{width:56px;height:56px;font-size:22px}.pf2-head{gap:14px}}
+.pf2-stack{display:grid;gap:28px}
+.pf2-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
+.pf2-stats .ui-stat{padding:14px 16px;background:var(--s1);border:1px solid var(--line);border-radius:var(--r)}
+.pf2-note{color:var(--t3);font-size:13px}
+.pf2-rank{display:grid;gap:8px;max-width:640px}
+.pf2-rank-t{display:flex;justify-content:space-between;gap:12px;color:var(--t2);font-size:14px}
+.pf2-rank-t b{font:600 16px var(--sans)}
+.pf2-bar{height:8px;border-radius:4px;background:var(--s3);overflow:hidden}
+.pf2-bar i{display:block;height:100%;border-radius:4px}
+.pf2-private{display:grid;gap:10px;padding:16px 18px;background:var(--s1);border:1px solid var(--line-2);border-left:3px solid var(--gold);border-radius:var(--r);color:var(--t2);font-size:14px}
+.pf2-private b{color:var(--t1)}
+.pf2-private a{color:var(--gold);text-decoration:underline;text-underline-offset:3px}
+.pf2-actions{display:flex;flex-wrap:wrap;gap:8px}
+.pf2-badges{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin-top:12px}
+.pf2-list{display:grid;gap:10px;list-style:none;padding:0;margin-top:12px}
+.pf2-list li{padding:12px 0;border-bottom:1px solid var(--line);display:grid;gap:4px;color:var(--t1);font-size:15px}
+.pf2-list small{color:var(--t3);font-size:13px;overflow-wrap:anywhere}
+.pf2-list small a{color:var(--t2)}
+.pf2-row{display:flex!important;justify-content:space-between;gap:4px 16px;flex-wrap:wrap;align-items:baseline}
+.pf2-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px;list-style:none;padding:0;margin-top:12px}
+.pf2-cards .ui-card{display:grid;gap:8px;height:100%}
+.pf2-links{display:flex;gap:16px;font-size:14px}
+.pf2-links a{color:var(--gold)}
+.pf2-tw{overflow-x:auto}
+.pf2-table{width:100%;border-collapse:collapse;font-size:15px;background:var(--s1);border:1px solid var(--line)}
+.pf2-table th{text-align:left;font:500 13px var(--sans);color:var(--t3);padding:10px 14px;border-bottom:1px solid var(--line);white-space:nowrap}
+.pf2-table td{padding:10px 14px;border-bottom:1px solid var(--line);color:var(--t2)}
+.pf2-table td:nth-child(3),.pf2-table td:nth-child(4),.pf2-table th:nth-child(3),.pf2-table th:nth-child(4){text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+.pf2-table .pos{color:var(--live)}.pf2-table .neg{color:var(--need)}
+.pf2-table td:first-child{white-space:nowrap}
+
+@media print{
+  .ui-top,.ui-tabbar,.ui-foot,.ui-me,.ui-tabs__list,.no-print,.pf2-head .ui-pill{display:none!important}
+  html,body{background:#fff!important}
+  .pf2,.pf2 *{color:#000!important;background:transparent!important;border-color:#999!important}
+  .pf2-list li,.ui-card{break-inside:avoid}
+}
+
+/* F3: season card, mentor, ask form */
+.pf2-season{display:grid;gap:14px;padding:18px;background:var(--s1);border:1px solid var(--line-2);border-radius:var(--r)}
+.pf2-season__h{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.pf2-season__grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px 18px;margin:0}
+.pf2-season__grid div{display:flex;flex-direction:column-reverse;gap:2px}
+.pf2-season__grid dt{font-size:13px;color:var(--t3)}
+.pf2-season__grid dd{margin:0;font:800 30px var(--disp);color:var(--gold)}
+.pf2-mentor{display:grid;gap:10px}
+.pf2-ask{display:grid;gap:8px;max-width:560px}
+.pf2-ask__row{display:flex;flex-wrap:wrap;gap:8px}
+.pf2-ask__row .ui-input{flex:1;min-width:200px}
+.pf2-link{background:none;border:0;padding:0;color:var(--gold);text-decoration:underline;text-underline-offset:3px;cursor:pointer;font:inherit}
+.pf2-head>div{display:grid;gap:8px;justify-items:start}
+
+/* F3: the one-page resume. Screen: hidden. Print: the only thing on the page. */
+@media screen{.pf2-resume{display:none}}
+@media print{
+  @page{margin:.6in}
+  .pf2>:not(.pf2-resume){display:none!important}
+  .pf2-resume{display:block;font:10pt/1.4 Georgia,serif}
+  .pf2-resume h1{font:700 20pt Georgia,serif;margin:0}
+  .pf2-resume h2{font:700 11pt Georgia,serif;text-transform:none;border-bottom:1px solid #000;margin:14px 0 6px;padding-bottom:2px}
+  .pf2-resume ul{list-style:none;padding:0;margin:0;display:grid;gap:5px}
+  .pf2-resume li span{float:right}
+  .pf2-resume p{margin:2px 0}
+  .pf2-resume__u{font-size:9pt;overflow-wrap:anywhere}
+  .pf2-resume__n{font-size:9pt;font-style:italic}
+  .pf2-resume li{break-inside:avoid}
+}

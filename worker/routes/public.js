@@ -3,22 +3,42 @@
  */
 import { Hono } from 'hono';
 import {
-  getLeaderboard, getStudent, listOpportunities, getAllSettings,
+  getLeaderboard, getAllPointEvents, getStudent, listOpportunities, getAllSettings,
   getOfficers, getCurriculum, getCompetitions, getPuzzles, getCurrentPuzzle,
 } from '../db.js';
 import { RADIUS_MILES, SCHOOL } from '../geo.js';
+import { seasonOf } from '../../shared/points.js';
+import { seasonParam, rankInfo } from '../hub/standings.js';
 import { opportunitiesToICS } from '../ics.js';
+import { upcomingPublicPlans } from '../hub/planner.js';
+import { isPortfolioPublic } from '../hub/portfolio.js';
 
 export const publicRouter = new Hono();
 
+// A4: `points` is season points (the current season unless ?season= says
+// otherwise); `lifetime` and the `rank` label cover all time.
 publicRouter.get('/leaderboard', async (c) => {
-  return c.json({ students: await getLeaderboard(c.env.DB) });
+  const season = seasonParam(c.req.query('season'));
+  if (!season) return c.json({ error: 'Unknown season.' }, 400);
+  return c.json({
+    season,
+    students: await getLeaderboard(c.env.DB, season, { publicNames: true }),
+    events: await getAllPointEvents(c.env.DB, season),
+  });
 });
 
 publicRouter.get('/student/:id', async (c) => {
-  const student = await getStudent(c.env.DB, c.req.param('id'));
+  const season = seasonOf(new Date());
+  const student = await getStudent(c.env.DB, c.req.param('id'), season, { publicNames: true });
   if (!student) return c.json({ error: 'No student with that id.' }, 404);
-  return c.json(student);
+  const squad = await c.env.DB
+    .prepare('SELECT q.id, q.name, q.color FROM squad_members m JOIN squads q ON q.id = m.squad_id WHERE m.student_id = ? AND m.season = ?')
+    .bind(student.id, season)
+    .first();
+  // The merged profile page shows projects only when the owner made the portfolio public.
+  const acct = await c.env.DB.prepare('SELECT id FROM users WHERE student_id = ? AND deleted_at IS NULL').bind(student.id).first();
+  const portfolio_id = acct && (await isPortfolioPublic(c.env.DB, acct.id)) ? acct.id : null;
+  return c.json({ ...student, season, ...rankInfo(student), squad, portfolio_id });
 });
 
 publicRouter.get('/opportunities', async (c) => {
@@ -58,7 +78,8 @@ publicRouter.get('/deadlines.ics', async (c) => {
   const opportunities = (await listOpportunities(c.env.DB, { status: 'live' })).filter(
     (o) => o.deadline
   );
-  const ics = opportunitiesToICS(opportunities, { domain: new URL(c.req.url).hostname });
+  const sessions = await upcomingPublicPlans(c.env.DB); // G1
+  const ics = opportunitiesToICS(opportunities, { domain: new URL(c.req.url).hostname, sessions });
   return new Response(ics, {
     headers: {
       'Content-Type': 'text/calendar; charset=utf-8',
@@ -78,7 +99,7 @@ publicRouter.get('/deadlines.ics', async (c) => {
  */
 const PUBLIC_SETTINGS = [
   'club_name', 'school_name', 'tagline',
-  'prize_title', 'prize_blurb',
+  'prize_title', 'prize_blurb', 'season_start', 'season_end', 'season_tiers',
   'about_heading', 'about_body',
   'discord_url', 'email',
   'cyber_intro', 'cyber_body',

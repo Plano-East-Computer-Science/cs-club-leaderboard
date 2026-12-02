@@ -414,7 +414,7 @@ export const SETTINGS = {
   // asks about Wednesday conflicts). Fill both in from Admin -> Page text
   // once they're settled rather than guessing here.
   join_intro:
-    'No experience needed. Beginners and returning competitors are both covered -- see the Curriculum page for what that looks like week to week.',
+    'No experience needed. Beginners and returning competitors are both covered.',
   join_consent_url: 'https://myforms.pisd.edu/Forms/ParentClubConsent',
   join_classroom_code: '',
   join_meeting_info: '',

@@ -31,7 +31,16 @@ not_found_handling = "none"
 # regardless of what the path looks like. Caught when the ICS calendar feed
 # 404'd in production despite working locally and every other /api/* route
 # working fine (none of those happened to have a dotted extension).
-run_worker_first = ["/api/*"]
+run_worker_first = ["/api/*", "/gw/*"]
+
+# Live meeting rooms: one Durable Object per room code (hub feature).
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "Room"
+
+[[migrations]]
+tag = "v1-rooms"
+new_sqlite_classes = ["Room"]
 
 # The database. D1 is SQLite, which is why none of the SQL had to change.
 #
@@ -45,8 +54,10 @@ database_id = "989d6dab-3748-4868-a089-865af1e2a112"
 # The weekly digest. Monday 13:00 UTC is 8am Central in winter, 7am in summer --
 # Cloudflare crons are UTC only and do not follow daylight saving. Close enough
 # for a club newsletter; nothing here is time-critical.
+# The hourly cron (C4, D3) syncs Codeforces solves and caches GitHub repo stats.
+# Optional secret for it: npx wrangler secret put GITHUB_TOKEN
 [triggers]
-crons = ["0 13 * * 1"]
+crons = ["0 13 * * 1", "0 * * * *"]
 
 [vars]
 # Absolute links in email, where there is no request to read the host from.

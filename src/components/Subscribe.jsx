@@ -20,35 +20,27 @@ export function SubscribeBox() {
     }
   };
 
-  if (state.done) {
-    return (
-      <p className="mono text-xs" style={{ color: 'var(--ink-soft)' }}>
-        Check your inbox — click the link to confirm.
-      </p>
-    );
-  }
-
   return (
-    <form onSubmit={submit} className="flex w-full max-w-md flex-wrap items-center gap-2">
-      <label className="mono w-full text-[0.7rem]" style={{ color: 'var(--ink-faint)' }}>
-        Weekly email: points, new opportunities, deadlines. Personal address, not school.
-      </label>
-      <input
-        className="field min-w-0 flex-1"
-        type="email"
-        placeholder="you@gmail.com"
-        value={email}
-        onChange={(e) => setEmail(e.target.value)}
-        required
-      />
-      <button className="btn btn-ghost" disabled={state.busy}>
-        {state.busy ? 'Sending…' : 'Subscribe'}
-      </button>
-      {state.error && (
-        <p className="mono w-full text-xs" style={{ color: '#c42e2e' }}>
-          {state.error}
-        </p>
-      )}
-    </form>
+    <>
+      <form className="ui-sub" onSubmit={submit}>
+        <input
+          className="ui-input"
+          type="email"
+          placeholder="you@gmail.com"
+          aria-label="Email address"
+          autoComplete="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          required
+        />
+        <button className="ui-btn ui-btn--secondary" disabled={state.busy}>
+          {state.busy ? 'Sending' : 'Subscribe'}
+        </button>
+      </form>
+      <p className={state.error ? 'ui-field__e' : 'ui-field__h'} aria-live="polite">
+        {state.done && `Check ${email} for a link to confirm.`}
+        {state.error}
+      </p>
+    </>
   );
 }

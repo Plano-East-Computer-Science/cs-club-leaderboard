@@ -5,7 +5,7 @@
  * they see forms. See LEARN-DATABASE.md.
  */
 import { Hono } from 'hono';
-import { getCookie, setCookie, deleteCookie } from 'hono/cookie';
+import { setCookie, deleteCookie } from 'hono/cookie';
 
 import {
   all, first, run,
@@ -15,30 +15,58 @@ import {
   listSubscribers, deleteSubscriber, setCurrentPuzzle,
 } from '../db.js';
 import { runDigest } from '../digest.js';
-import {
-  COOKIE, checkPassword, signSession, verifySession, sessionCookieOptions,
-} from '../auth.js';
+import { COOKIE, checkPassword, signSession, sessionCookieOptions } from '../auth.js';
 import { withinRadius, fingerprintOf, RADIUS_MILES } from '../geo.js';
+import { officerOf, requireOfficer, auditWrites, logOfficer, BREAK_GLASS } from '../hub/team.js';
+import { currentUser } from '../hub/users.js';
+
+import { limited, recordHit, clientIp, ipTag } from '../hub/ratelimit.js';
 
 export const adminRouter = new Hono();
 
+const LOGIN_MAX = 5;
+const LOGIN_WINDOW_MS = 15 * 60_000;
+
 /* ------------------------------- session ------------------------------- */
 
+/**
+ * Who is acting as an officer, if anyone. `user` is the signed-in account even
+ * when it is not an officer, so the sign-in screen can say so plainly.
+ */
 adminRouter.get('/session', async (c) => {
+  const officer = await officerOf(c);
+  const user = await currentUser(c);
   return c.json({
-    authed: await verifySession(c.env, getCookie(c, COOKIE)),
+    authed: Boolean(officer),
+    officer,
+    user: user ? { id: user.id, name: user.name, role: user.role } : null,
     // The scraper lives in GitHub Actions now, so the panel links there
     // instead of running it inline.
     actions_url: c.env.ACTIONS_URL ?? '',
   });
 });
 
+/** The shared password: break-glass only, for when no officer account works. */
 adminRouter.post('/login', async (c) => {
   const body = await c.req.json().catch(() => ({}));
+  const db = c.env.DB;
+  const key = `admin-login:${clientIp(c)}`;
+  // Five wrong passwords per source in 15 minutes, then locked out even for the right one.
+  if (await limited(db, key, LOGIN_MAX, LOGIN_WINDOW_MS)) {
+    return c.json({ error: 'Too many wrong passwords. Wait 15 minutes.' }, 429);
+  }
   if (!checkPassword(c.env, body?.password)) {
+    await recordHit(db, key);
+    // The attempt itself is never logged, only who-ish (a salted hash of the address) and when.
+    const tag = await ipTag(c.env, clientIp(c));
+    await logOfficer(db, { userId: null, name: 'unknown' }, 'login-failed', `Wrong shared password from source ${tag}`);
+    if (await limited(db, key, LOGIN_MAX, LOGIN_WINDOW_MS)) {
+      await logOfficer(db, { userId: null, name: 'unknown' }, 'login-locked', `Source ${tag} locked out for 15 minutes`);
+    }
     return c.json({ error: 'Wrong password.' }, 401);
   }
   setCookie(c, COOKIE, await signSession(c.env), sessionCookieOptions());
+  await logOfficer(c.env.DB, BREAK_GLASS, 'login', 'Signed in with the shared password');
   return c.json({ ok: true });
 });
 
@@ -47,11 +75,9 @@ adminRouter.post('/logout', (c) => {
   return c.json({ ok: true });
 });
 
-// Everything past this line is locked.
-adminRouter.use('*', async (c, next) => {
-  if (await verifySession(c.env, getCookie(c, COOKIE))) return next();
-  return c.json({ error: 'Not signed in.' }, 401);
-});
+// Everything past this line is locked, and every successful write is logged.
+adminRouter.use('*', requireOfficer);
+adminRouter.use('*', auditWrites);
 
 /* ------------------------------- students ------------------------------- */
 
@@ -219,6 +245,9 @@ adminRouter.get('/opportunities', async (c) => {
   return c.json({ opportunities: await listOpportunities(c.env.DB, { status: 'all' }) });
 });
 
+/** Opportunity links are rendered as <a href>; a javascript: URL there would run on click. */
+export const okLink = (u) => !u || /^https?:\/\/\S+$/i.test(String(u).trim());
+
 const OPP_FIELDS = [
   'title', 'org', 'description', 'url', 'type', 'deadline', 'cost',
   'format', 'location', 'age_min', 'age_max', 'status',
@@ -227,6 +256,7 @@ const OPP_FIELDS = [
 adminRouter.post('/opportunities', async (c) => {
   const body = await c.req.json().catch(() => ({}));
   if (!body.title?.trim()) return c.json({ error: 'A title is required.' }, 400);
+  if (!okLink(body.url)) return c.json({ error: 'The link must start with http:// or https://' }, 400);
 
   const geo = await withinRadius(body);
   if (!geo.keep) {
@@ -290,6 +320,7 @@ adminRouter.patch('/opportunities/:id', async (c) => {
 
   const body = await c.req.json().catch(() => ({}));
   const merged = { ...current, ...body };
+  if (!okLink(merged.url)) return c.json({ error: 'The link must start with http:// or https://' }, 400);
 
   const locationChanged =
     merged.format !== current.format || merged.location !== current.location;
@@ -420,6 +451,7 @@ const COMPETITION_FIELDS = ['name', 'description', 'result', 'event_date', 'url'
 adminRouter.post('/competitions', async (c) => {
   const body = await c.req.json().catch(() => ({}));
   if (!body.name?.trim()) return c.json({ error: 'A competition name is required.' }, 400);
+  if (!okLink(body.url)) return c.json({ error: 'The link must start with http:// or https://' }, 400);
   const info = await run(
     c.env.DB,
     `INSERT INTO competitions (${COMPETITION_FIELDS.join(',')}) VALUES (${COMPETITION_FIELDS.map(() => '?').join(',')})`,
@@ -435,6 +467,7 @@ adminRouter.patch('/competitions/:id', async (c) => {
   if (!current) return c.json({ error: 'No competition with that id.' }, 404);
   const body = await c.req.json().catch(() => ({}));
   const merged = { ...current, ...body };
+  if (!okLink(merged.url)) return c.json({ error: 'The link must start with http:// or https://' }, 400);
   await run(
     c.env.DB,
     `UPDATE competitions SET ${COMPETITION_FIELDS.map((f) => `${f} = ?`).join(', ')} WHERE id = ?`,
@@ -549,6 +582,8 @@ adminRouter.put('/settings', async (c) => {
 adminRouter.get('/backup', async (c) => {
   const stamp = new Date().toISOString().slice(0, 10);
   const body = JSON.stringify(await exportBackup(c.env.DB), null, 2);
+  // A GET is not audited, so log it here: HQ's "Due this week" reads the last one.
+  await logOfficer(c.env.DB, c.get('officer'), 'backup', 'Downloaded a backup');
   return new Response(body, {
     headers: {
       'Content-Type': 'application/json',
