@@ -8,6 +8,7 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import { PageHeader, Section } from '../../ui/index.js';
 import { HqTabs, Old } from './bits.jsx';
 import { Gateway } from './legacy.jsx';
+import ClubProject from './ClubProject.jsx';
 import Problems from '../officer/Problems.jsx';
 import Sets from '../officer/Sets.jsx';
 import AnnounceComposer from '../officer/Announce.jsx';
@@ -163,6 +164,7 @@ export const Settings = () => (
     tabs={[
       { path: 'officers', label: 'Officers', C: Officers },
       { path: 'meeting', label: 'Meeting time', C: MeetingText },
+      { path: 'project', label: 'Club project', C: ClubProject },
       { path: 'gateway', label: 'Gateway', C: Gateway },
       { path: 'reader', label: 'Reader sites', C: ReaderAdmin },
       { path: 'text', label: 'Page text', C: PageText },

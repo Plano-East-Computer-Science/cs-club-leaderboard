@@ -29,6 +29,7 @@ import { daysUntil } from '../lib/format.js';
 import ReportButton from '../components/ReportButton.jsx';
 import EarlyAsk from './live/EarlyAsk.jsx';
 import ThreeThings from './ThreeThings.jsx';
+import { PlayRow } from './PlayTaste.jsx';
 import {
   Button,
   Card,
@@ -464,6 +465,7 @@ export default function Today({ user }) {
       <div className="td-grid">
         <div className="td-main">
           <ThreeThings lines={d.three} />
+          <PlayRow signedIn />
           <NextStep n={d.next} primary={!live || live.here} onClaimed={load} />
           <ThisWeek deadlines={d.deadlines} />
           <Feed />
