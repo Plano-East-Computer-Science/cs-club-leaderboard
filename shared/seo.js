@@ -33,6 +33,7 @@ export const PAGES = {
   '/cyber': { title: `Cybersecurity | ${SITE}`, description: 'Capture the flag and the basics of cybersecurity, from your first decoded message to CyberPatriot and picoCTF.' },
   '/quests': { title: `Quests | ${SITE}`, description: 'Small things to do on the club site that earn bonus points as you go.' },
   '/ideas': { title: `Ideas board | ${SITE}`, description: 'Post what you want the club to teach, build or host, and vote on what others posted.' },
+  '/showcase': { title: `Showcase | ${SITE}`, description: 'Projects Plano East CS club members have shipped, with the code, a live demo and the story behind each one.' },
   '/parents': { title: `For parents | ${SITE}`, description: 'What the Plano East CS club site is, what it keeps about students, and who runs it.' },
   '/privacy': { title: `Privacy | ${SITE}`, description: 'Exactly what this site keeps about you, and how to delete it.' },
 };

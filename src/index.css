@@ -1786,3 +1786,7 @@ h1,h2,.display{text-wrap:balance}
 .lab-pill.ok{color:var(--up)}
 .lab-pill.bad{color:var(--down)}
 }
+
+/* F2: teammate replies */
+.tp-in{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 0}
+.tp-in .btn{min-height:32px;padding:0 12px;font-size:13px}

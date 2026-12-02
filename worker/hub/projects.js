@@ -12,7 +12,8 @@ import { withRepoStats } from './github.js';
 import { statsFor, syncQuests } from './quests.js';
 import { getLeaderboard } from '../db.js';
 import { rankInfo } from './standings.js';
-import { publicName } from './names.js';
+import { publicName, firstName } from './names.js';
+import { shipChecklist } from '../../shared/ship.js';
 
 export const projectsRouter = new Hono();
 
@@ -39,6 +40,33 @@ projectsRouter.get('/projects', async (c) => {
       .all()
   ).results.map(({ full, author, ...p }) => ({ ...p, author: publicName(author, full) }));
   return c.json({ projects: await withRepoStats(c.env.DB, rows) });
+});
+
+/**
+ * Showcase (F2): shipped projects whose maker made their portfolio public.
+ * Meant to be shared with colleges and parents, so it always shows a first
+ * name, even for members who show their full name elsewhere.
+ */
+export const showcaseOnly = (rows) =>
+  rows
+    .filter((r) => shipChecklist(r).shipped)
+    .map(({ author, full, ...p }) => ({ ...p, author: firstName(author) }));
+
+projectsRouter.get('/showcase', async (c) => {
+  const rows = (
+    await c.env.DB
+      .prepare(
+        `SELECT p.id, p.title, p.description, p.track, p.repo_url, p.demo_url, p.screenshot_url, p.writeup,
+                u.id AS user_id, u.name AS author
+         FROM projects p JOIN users u ON u.id = p.user_id
+         WHERE p.hidden = 0 AND u.deleted_at IS NULL AND p.repo_url != '' AND p.demo_url != '' AND p.screenshot_url != ''
+           AND EXISTS (SELECT 1 FROM portfolio_public pp WHERE pp.user_id = u.id)
+         ORDER BY p.created_at DESC LIMIT 200`
+      )
+      .all()
+  ).results;
+  c.header('Cache-Control', 'public, max-age=300');
+  return c.json({ projects: await withRepoStats(c.env.DB, showcaseOnly(rows).slice(0, 60)) });
 });
 
 projectsRouter.post('/projects', requireUser, async (c) => {
