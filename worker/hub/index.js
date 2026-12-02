@@ -46,6 +46,7 @@ import { alumniRouter, alumniAdminRouter } from './alumni.js';
 import { pathwaysRouter } from './pathways.js';
 import { quantRouter, quantAdminRouter } from './quant.js';
 import { clubRouter } from './club.js';
+import { futureRouter } from './future.js';
 import { hqAdminRouter } from './hq.js';
 import { liveRouter, liveAdminRouter } from './live.js';
 
@@ -94,6 +95,7 @@ export function mountHub(app) {
   app.route('/gw', gatewayRouter);
   app.route('/api/admin/hub', hubAdmin); // before /api/admin so its own lock applies
   app.route('/api', clubRouter); // V3-A: public meeting time, next session, points table
+  app.route('/api/future', futureRouter); // Launch A2: Future door tracker
   app.route('/api', usersRouter);
   app.route('/api', learnRouter);
   app.route('/api', roomsRouter);

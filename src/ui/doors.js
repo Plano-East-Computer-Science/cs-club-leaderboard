@@ -2,7 +2,7 @@
  * The member doors (v2-spec section 3) and which old routes live behind
  * each one, so the right door lights up on every existing page.
  */
-import { House, GameController, Code, Hammer, Trophy, UserCircle } from '@phosphor-icons/react';
+import { House, GameController, Code, Hammer, Trophy, Compass } from '@phosphor-icons/react';
 
 const under = (p, list) => list.some((x) => p === x || p.startsWith(`${x}/`));
 
@@ -28,15 +28,18 @@ export const DOORS = [
     label: 'Compete',
     to: '/compete',
     icon: Trophy,
-    match: (p) => under(p, ['/compete', '/standings', '/student', '/competitions', '/opportunities', '/calendar', '/cyber']),
+    match: (p) => under(p, ['/compete', '/standings', '/student', '/competitions', '/cyber']),
   },
   {
-    id: 'me',
-    label: 'Me',
-    to: '/me',
-    icon: UserCircle,
-    match: (p) => under(p, ['/me', '/u', '/quests', '/pathways', '/compass', '/officers/apply', '/alumni', '/signin']),
+    id: 'future',
+    label: 'Future',
+    to: '/future',
+    icon: Compass,
+    match: (p) => under(p, ['/future', '/opportunities', '/calendar']),
   },
 ];
+
+/** Me is not a door: it is the account button in the top bar. Every old Me route still lights it. */
+export const isMePath = (p) => under(p, ['/me', '/u', '/quests', '/pathways', '/compass', '/officers/apply', '/alumni', '/signin']);
 
 export const doorOf = (pathname) => DOORS.find((d) => d.match(pathname)) ?? null;

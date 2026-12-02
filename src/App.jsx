@@ -6,7 +6,6 @@ import Home from './pages/Home.jsx';
 import Leaderboard from './pages/Leaderboard.jsx';
 import Student from './pages/Student.jsx';
 import Opportunities from './pages/Opportunities.jsx';
-import CalendarPage from './pages/Calendar.jsx';
 import Curriculum from './pages/Curriculum.jsx';
 import Competitions from './pages/Competitions.jsx';
 import Competition from './pages/Competition.jsx';
@@ -59,6 +58,9 @@ const Hq = lazy(() => import('./pages/hq/Hq.jsx'));
 // Play: daily coding games. Lazy, so the word lists load only on the games.
 const Play = lazy(() => import('./next/play/Play.jsx'));
 const PlayGame = lazy(() => import('./next/play/GamePage.jsx'));
+// Future door: college plan and tracker. Lazy; the board itself is src/pages/Opportunities.jsx.
+const FutureCollege = lazy(() => import('./next/future/College.jsx'));
+const FutureTracker = lazy(() => import('./next/future/Tracker.jsx'));
 
 document.documentElement.classList.add('js');
 
@@ -91,7 +93,7 @@ function HubLayout() {
   );
 }
 
-/** Compete door: standings first, then club teams, opportunities and the calendar, as tabs. */
+/** Compete door: standings and club competitions, as tabs. */
 function CompeteLayout() {
   return (
     <>
@@ -100,8 +102,23 @@ function CompeteLayout() {
         items={[
           { to: '/compete', label: 'Standings', end: true },
           { to: '/competitions', label: 'Competitions', end: true },
-          { to: '/opportunities', label: 'Opportunities' },
-          { to: '/calendar', label: 'Calendar' },
+        ]}
+      />
+      <Outlet />
+    </>
+  );
+}
+
+/** Future door: the opportunities board (list, calendar, library), the college plan, the tracker. */
+function FutureLayout() {
+  return (
+    <>
+      <NavTabs
+        label="Future"
+        items={[
+          { to: '/future', label: 'Opportunities', end: true },
+          { to: '/future/college', label: 'College plan' },
+          { to: '/future/tracker', label: 'My tracker' },
         ]}
       />
       <Outlet />
@@ -112,7 +129,11 @@ function CompeteLayout() {
 /** An old address that now lives somewhere else; keeps the query and hash. */
 function Moved({ to }) {
   const { search, hash } = useLocation();
-  return <Navigate to={`${to}${search}${hash}`} replace />;
+  const [path, own] = to.split('?');
+  const q = new URLSearchParams(own);
+  new URLSearchParams(search).forEach((v, k) => q.set(k, v));
+  const qs = q.toString();
+  return <Navigate to={`${path}${qs ? `?${qs}` : ''}${hash}`} replace />;
 }
 
 /** /officer?s=<old screen id> to its place in Officer HQ. */
@@ -161,9 +182,15 @@ function Shell() {
           <Route element={<CompeteLayout />}>
             <Route path="/compete" element={<Leaderboard />} />
             <Route path="/competitions" element={<Competitions />} />
-            <Route path="/opportunities" element={<Opportunities />} />
-            <Route path="/calendar" element={<CalendarPage />} />
           </Route>
+          <Route element={<FutureLayout />}>
+            <Route path="/future" element={<Opportunities />} />
+            <Route path="/future/college" element={<Suspense fallback={null}><FutureCollege /></Suspense>} />
+            <Route path="/future/tracker" element={<Suspense fallback={null}><FutureTracker /></Suspense>} />
+          </Route>
+          {/* The old addresses keep working: the calendar is a view of the board now. */}
+          <Route path="/opportunities" element={<Moved to="/future" />} />
+          <Route path="/calendar" element={<Moved to="/future?view=calendar" />} />
           <Route path="/standings" element={<Moved to="/compete" />} />
           <Route path="/me" element={<Me />} />
           <Route path="/recap/:code" element={<Recap />} />
