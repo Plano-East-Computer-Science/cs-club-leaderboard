@@ -4,7 +4,7 @@
  *
  *   - one clock at a time: the round, check, question or block clock, never two
  *   - names and results at 40px or more
- *   - the join code and check-in word always on screen, small, in the top bar
+ *   - the join code always on screen, small, in the top bar
  *   - a between-blocks screen (a break, or a block whose time is up) with the
  *     join code and what is next
  *   - Zoom-safe speaker mode: when Zoom is on the projector, this page is only a
@@ -63,19 +63,18 @@ function Clock({ until, label, skew }) {
   );
 }
 
-/** Room code and check-in word, small, always there. */
-function JoinChip({ code, tok }) {
+/** Room code, small, always there. */
+function JoinChip({ code }) {
   return (
     <div className="lp-join" aria-label="How to join">
       <span className="lp-join__site">{location.host}/room</span>
-      <span>code <b>{code}</b></span>
-      <span>word <b className="lp-gold">{tok?.token ?? '....'}</b></span>
+      <span>code <b className="lp-gold">{code}</b></span>
     </div>
   );
 }
 
 /** The big join panel for the lobby and between blocks. */
-function BigJoin({ code, tok }) {
+function BigJoin({ code }) {
   return (
     <div className="lp-bigjoin">
       <p className="lp-bigjoin__site">{location.host}/room</p>
@@ -84,12 +83,8 @@ function BigJoin({ code, tok }) {
           <span className="lp-k">Room code</span>
           <b>{code}</b>
         </div>
-        <div>
-          <span className="lp-k">Check-in word</span>
-          <b className="lp-gold">{tok?.token ?? '....'}</b>
-        </div>
       </div>
-      <p className="lp-small">The word changes every minute.</p>
+      <p className="lp-small">Sign in on the site, then type the code.</p>
     </div>
   );
 }
@@ -103,14 +98,14 @@ const hms = (ms) => {
 };
 
 /** Before the first block: how to join, a countdown to the start, and who is here. */
-function Lobby({ state, code, tok, skew }) {
+function Lobby({ state, code, skew }) {
   useTick(1000);
   const lob = state.lobby;
   const left = lob?.startsAt ? lob.startsAt - (Date.now() + skew) : 0;
   const count = lob?.count ?? state.here;
   return (
     <div className="lp-lobby">
-      <BigJoin code={code} tok={tok} />
+      <BigJoin code={code} />
       <section className="lp-arrive" aria-label="Who is here">
         {left > 0 && left < 3 * 3_600_000 ? (
           <div role="timer" aria-label={`Starts in ${hms(left)}`}>
@@ -177,7 +172,7 @@ function Speaker({ state, block }) {
   );
 }
 
-function Between({ state, code, tok }) {
+function Between({ state, code }) {
   const sess = state.session;
   const block = blockOf(state);
   const next = sess.blocks[sess.cur + 1];
@@ -189,23 +184,22 @@ function Between({ state, code, tok }) {
         {block?.type === 'break' && next && <p className="lp-sub">Then: {next.title}</p>}
         <p className="lp-sub">{state.here} here</p>
       </div>
-      <BigJoin code={code} tok={tok} />
+      <BigJoin code={code} />
     </div>
   );
 }
 
 /** Zoom on the projector: only this strip, sized to sit under the Zoom window. */
-function ZoomStrip({ code, tok, here }) {
+function ZoomStrip({ code, here }) {
   return (
     <div className="lp-strip" role="status">
       <span className="lp-strip__ask">{askLine(location.host, code)}</span>
-      <span>word <b className="lp-gold">{tok?.token ?? '....'}</b></span>
       <span className="lp-strip__n">{here} here</span>
     </div>
   );
 }
 
-export default function Projector({ state, code, skew, tok }) {
+export default function Projector({ state, code, skew }) {
   const sess = state.session;
   const block = blockOf(state);
   const dropin = sess.kind === 'dropin';
@@ -220,7 +214,7 @@ export default function Projector({ state, code, skew, tok }) {
   }, [sess.endsAt, skew]);
 
   if (state.blackout) return <div className="lp-black" role="img" aria-label="The projector is blanked" />;
-  if (block?.type === 'speaker' && state.speaker.mode === 'zoom' && !state.ended) return <ZoomStrip code={code} tok={tok} here={state.here} />;
+  if (block?.type === 'speaker' && state.speaker.mode === 'zoom' && !state.ended) return <ZoomStrip code={code} here={state.here} />;
 
   const timeUp = Boolean(block && sess.endsAt && Date.now() + skew >= sess.endsAt);
   const busy = state.q?.open || (state.check && state.check.phase !== 'reveal');
@@ -239,13 +233,13 @@ export default function Projector({ state, code, skew, tok }) {
       <div className="lp-center">
         <h1 className="lp-title">Drop in. Ask. Help.</h1>
         <p className="lp-sub">Check in, then post what you are stuck on, or help someone who is.</p>
-        <BigJoin code={code} tok={tok} />
+        <BigJoin code={code} />
       </div>
     );
   } else if (!block) {
-    body = <Lobby state={state} code={code} tok={tok} skew={skew} />;
+    body = <Lobby state={state} code={code} skew={skew} />;
   } else if (between) {
-    body = <Between state={state} code={code} tok={tok} />;
+    body = <Between state={state} code={code} />;
   } else if (block.type === 'poll' && state.q) {
     body = <Poll q={state.q} here={state.here} answered={state.answered} />;
   } else if (block.type === 'play' && state.play) {
@@ -317,7 +311,7 @@ export default function Projector({ state, code, skew, tok }) {
         <p className="lp-top__where">
           {state.ended ? 'Meeting ended' : dropin ? 'Drop-in' : block ? <>{BLOCK_LABEL[block.type]} <span className="lp-dim">{sess.cur + 1} of {sess.blocks.length}</span></> : 'Starting soon'}
         </p>
-        {(block || dropin) && !state.ended && <JoinChip code={code} tok={tok} />}
+        {(block || dropin) && !state.ended && <JoinChip code={code} />}
         {c && <Clock until={c.until} label={c.label} skew={skew} />}
       </header>
       <main className="lp-main">{body}</main>

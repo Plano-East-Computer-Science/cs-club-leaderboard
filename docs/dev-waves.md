@@ -287,3 +287,13 @@ Test on dev:
 4. /compass, and a lost Keyword on /play saying "Played".
 
 Roll back: revert any one PR. The new column stays, unused.
+
+## Wave 16: join with the room code only (2026-12-02)
+
+| PR | What |
+| --- | --- |
+| No check-in word | Any signed-in member joins a meeting room with the room code alone. The rotating check-in word is gone from the projector, the console and the phone join form, and opening a room link signed in checks you in. Attendance is still paid only to members who checked in to that room. |
+
+Test on dev: open a room; on a phone, sign in, go to /room and type the code; you are in.
+
+Roll back: revert the PR.
