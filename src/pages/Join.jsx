@@ -36,7 +36,8 @@ export default function Join() {
         title={<>How to <em>join</em></>}
         lead={
           <>
-            {settings.join_intro || 'No experience needed. Beginners and returning competitors are both covered.'} See the{' '}
+            {/* Older page text ends with its own "see the Curriculum page" clause; the linked sentence below replaces it. */}
+            {(settings.join_intro || 'No experience needed. Beginners and returning competitors are both covered.').replace(/\s*-*\s*see the curriculum page[^.]*\./i, '.')} See the{' '}
             <Link className="g uline" to="/curriculum">Curriculum</Link> page for what that looks like week to week.
           </>
         }

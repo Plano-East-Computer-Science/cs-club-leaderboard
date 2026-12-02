@@ -143,7 +143,7 @@ export function DuelSetup({ send, disabled, preset }) {
       {!packs ? (
         !err && <Spinner label="Loading duel packs" />
       ) : !packs.length ? (
-        <p className="d text-sm">No live duel packs yet. Make one in Officer tools, Duel packs and contest sets.</p>
+        <p className="d text-sm">No live duel packs yet. Make one in HQ, Library, Duel packs and sets.</p>
       ) : (
         <ul className="duel-packs">
           {packs.map((s) => (
@@ -228,7 +228,7 @@ function HandPicker({ all, err, diff, setDiff, div, setDiv, picked, toggle, tota
       {!all ? (
         !err && <Spinner label="Loading problems" />
       ) : !shown.length ? (
-        <p className="d text-sm">No live problems at this level. Add some in Officer tools, Problem bank.</p>
+        <p className="d text-sm">No live problems at this level. Add some in HQ, Library, Problem bank.</p>
       ) : (
         <ul className="duel-pick" aria-label={`Problems for ${LABEL[div]}`}>
           {shown.map((p) => {
