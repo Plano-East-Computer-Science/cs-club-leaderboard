@@ -4,13 +4,13 @@
  *
  *   const games = usePlayToday(); // [{ slug, name, done, href }]
  */
-import { GAMES, chicagoDate } from '../../../shared/next/play/core.js';
+import { GAMES, chicagoDate, lostGame } from '../../../shared/next/play/core.js';
 import { keyOf, useResults } from './store.js';
 
 export function playToday(results, today = chicagoDate()) {
   return GAMES.map((g) => {
     const r = results[keyOf(g.slug, today)];
-    return { slug: g.slug, name: g.name, blurb: g.blurb, tile: g.tile, done: Boolean(r), score: r?.score ?? null, href: `/play/${g.slug}` };
+    return { slug: g.slug, name: g.name, blurb: g.blurb, tile: g.tile, done: Boolean(r), score: r?.score ?? null, lost: r ? lostGame(g.slug, r.score) : false, href: `/play/${g.slug}` };
   });
 }
 

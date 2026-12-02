@@ -90,6 +90,20 @@ await check('an officer pairs them; the member sees name, topic and semester, ne
   assert.equal((await call('/me/mentoring')).status, 401);
 });
 
+await check('a mentor linked to an account sees mentees by first name only; nobody else does', async () => {
+  const lee = await addUser('Lee Mentor');
+  assert.equal((await call(`/admin/hub/alumni/${alum}/link`, { cookie: maya.cookie, method: 'POST', body: { email: 'lee@example.com' } })).status, 401);
+  assert.equal((await call(`/admin/hub/alumni/${alum}/link`, { cookie: officer, method: 'POST', body: { email: 'nobody@example.com' } })).status, 404);
+  assert.equal((await call(`/admin/hub/alumni/${alum}/link`, { cookie: officer, method: 'POST', body: { email: 'lee@example.com' } })).status, 200);
+  const r = await call('/me/mentoring', { cookie: lee.cookie });
+  assert.deepEqual(r.body.mentoring.map((m) => m.first_name), ['Maya']);
+  assert.ok(!r.text.includes('Patel') && !r.text.includes('maya@example.com'), 'first name only');
+  assert.equal((await call('/me/mentoring', { cookie: sam.cookie })).body.mentoring.length, 0, 'not another member mentees');
+  assert.equal((await call('/me/mentoring', { cookie: maya.cookie })).body.mentoring.length, 0);
+  await call(`/admin/hub/alumni/${alum}/link`, { cookie: officer, method: 'POST', body: { email: '' } });
+  assert.equal((await call('/me/mentoring', { cookie: lee.cookie })).body.mentoring.length, 0, 'unlinked');
+});
+
 await check('officers can end a match', async () => {
   const id = (await call('/admin/hub/mentors', { cookie: officer })).body.matches[0].id;
   assert.equal((await call(`/admin/hub/mentors/matches/${id}`, { cookie: maya.cookie, method: 'DELETE' })).status, 401);
