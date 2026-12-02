@@ -31,6 +31,12 @@
  * projector (the `screen` socket honours both), the projector's lobby shows a
  * countdown and a wall of first names as members check in, and the close
  * block carries an exit ticket whose answers only officers see.
+ *
+ * Launch C1, Play Live: a play block runs one daily game (Keyword, Trace) on
+ * every phone at once. The rules and who-sees-what live in
+ * shared/next/play/live.js; here are the messages, the timer and the fan-out.
+ * The screen socket gets colours and counts, never letters or answers, until
+ * the host reveals. Play scores never touch season points.
  */
 import { newDuel, setDivision, startRound, submit, everyoneSolved, endRound, pickSpotlight, finish, duelView, findSide, DIVISIONS } from './duel.js';
 import { makePairs, groupKeys } from './pairs.js';
@@ -42,6 +48,7 @@ import * as C from '../../shared/contest.js';
 import { studentBlocks, speakerOf } from '../../shared/session-templates.js';
 import { exitNoteError } from '../../shared/live.js';
 import * as T from './teach.js';
+import * as P from '../../shared/next/play/live.js';
 
 const PULSE = ['fast', 'slow', 'lost', 'great'];
 const MAX_CODE = 20_000;
@@ -74,6 +81,7 @@ const fresh = () => ({
   arrived: [], // uids in check-in order, for the lobby wall of first names
   startsAt: 0, // when the meeting is due to start (ms), for the lobby countdown; 0 = unknown
   ticket: { q: TICKET_Q, answers: {} }, // the exit ticket on the close block: uid -> answer, officers only
+  play: null, // Launch C1: the live game in a play block, see shared/next/play/live.js
   code: '', // the room code, for D1 rows
   ended: false,
   seq: 0,
@@ -226,6 +234,7 @@ export class Room {
         s.q = s.q && { ...s.q, open: false };
         if (s.duel?.phase === 'live') await this.closeRound();
         if (s.contest?.phase === 'live') C.endContest(s.contest);
+        P.end(s.play);
         break;
       case 'pairs': {
         // B9: pair everyone connected; remembers this set so the next press rotates.
@@ -250,6 +259,7 @@ export class Room {
           s.q = null;
         }
         if (!r?.error) s.check = null; // so does a concept check
+        if (!r?.error) s.play = null; // and a live game
         // A lab in pairs starts with pairs: nobody should have to be told to press a button first. A later lab keeps them.
         if (!r?.error) {
           const entered = S.currentBlock(sess);
@@ -299,6 +309,23 @@ export class Room {
         break;
       case 'check_close':
         s.check = null;
+        break;
+      // Launch C1, Play Live. Start (again, for a new puzzle), end early, reveal.
+      case 'play_start': {
+        const r2 = P.start(S.currentBlock(sess), { id: ++s.seq, seed: `${s.code}:${s.seq}`, now, game: m.game });
+        if (r2.error) return r2.error;
+        s.play = r2.play;
+        await this.schedule();
+        break;
+      }
+      case 'play_end':
+        if (s.play?.phase !== 'live') return 'No game is running.';
+        P.end(s.play);
+        break;
+      case 'play_reveal':
+        if (!s.play) return 'Start a game first.';
+        P.end(s.play);
+        s.play.phase = 'revealed';
         break;
       case 'takeaways':
         s.speaker.takeaways = String(m.text ?? '').slice(0, 4000);
@@ -433,6 +460,14 @@ export class Room {
           s.ticket.q,
           text
         );
+        break;
+      }
+      case 'play_move': {
+        if (!s.play) return 'skip';
+        r = P.move(s.play, uid, m, Date.now());
+        if (r.error) break;
+        if (r.first) await this.exit(uid, 'play'); // taking part counts for attendance; the score pays nothing
+        if (P.allDone(s.play, this.present())) P.end(s.play);
         break;
       }
       case 'duel_div':
@@ -610,6 +645,10 @@ export class Room {
       this.closeQuestion();
       changed = true;
     }
+    if (this.s.play?.phase === 'live' && now >= this.s.play.endsAt - 50) {
+      P.end(this.s.play);
+      changed = true;
+    }
     if (this.s.duel?.phase === 'live' && now >= this.s.duel.endsAt - 50) {
       await this.closeRound();
       changed = true;
@@ -633,6 +672,7 @@ export class Room {
     const due = [];
     if (this.s.q?.open) due.push(this.s.q.openedAt + this.s.q.seconds * 1000);
     if (this.s.duel?.phase === 'live') due.push(this.s.duel.endsAt);
+    if (this.s.play?.phase === 'live') due.push(this.s.play.endsAt);
     const cd = C.nextDue(this.s.contest, Date.now());
     if (cd != null) due.push(cd);
     if (due.length) await this.ctx.storage.setAlarm(Math.min(...due));
@@ -987,6 +1027,8 @@ export class Room {
       lab: this.labView(role, uid),
       duel: duelView(s.duel, { role: wall ? 'host' : role, uid, names: s.names, present: [...connected] }),
       contest: this.contestView(role, uid),
+      // C1: first names everywhere but the console; the wall keeps check-in order.
+      play: P.view(s.play, { role, uid, nameOf: host ? name : (u) => first(name(u)), order: s.arrived }),
       pairs: host ? s.pairs?.map((g) => g.map(name)) : role === 'screen' ? null : s.pairs?.find((g) => g.includes(uid))?.filter((u) => u !== uid).map(name),
       q: q && {
         id: q.id,

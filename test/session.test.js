@@ -43,12 +43,12 @@ for (const [id, t] of Object.entries(TEMPLATES)) for (const len of LENGTHS) {
 assert.deepEqual(templateBlocks('duel'), templateBlocks('duel', 60), 'an hour is the default');
 assert.deepEqual(templateBlocks('duel', 45), templateBlocks('duel', 60), 'an odd length falls back to the default');
 // The lead's one-hour duel and speaker nights, block by block.
-assert.deepEqual(templateBlocks('duel', 60).map((b) => [b.type, b.minutes]), [['hook', 5], ['hook', 5], ['duel', 36], ['close', 5]]);
+assert.deepEqual(templateBlocks('duel', 60).map((b) => [b.type, b.minutes]), [['play', 5], ['hook', 5], ['duel', 36], ['close', 5]]);
 assert.deepEqual(templateBlocks('speaker', 60).map((b) => [b.type, b.minutes]), [['hook', 5], ['hook', 3], ['speaker', 30], ['speaker', 15], ['close', 7]]);
 // The 120-minute duel night from the officer audit, block by block.
 assert.deepEqual(
   templateBlocks('duel', 120).map((b) => [b.type, b.minutes]),
-  [['hook', 10], ['hook', 10], ['duel', 45], ['break', 10], ['duel', 20], ['show', 15], ['close', 10]]
+  [['play', 10], ['hook', 10], ['duel', 45], ['break', 10], ['duel', 20], ['show', 15], ['close', 10]]
 );
 assert.equal(S.newSession({ template: 'build', minutes: '60' }).blocks.length, templateBlocks('build', 60).length, 'a room opens at its length');
 assert.ok(templateBlocks('mock').some((b) => b.type === 'contest'), 'mock contest runs the B5 team contest block');

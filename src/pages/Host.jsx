@@ -23,6 +23,7 @@ import { BlockEditor, HelpConsole, LabCounts, RunOfShow, ShowConsole, blockOf, u
 import Projector from './live/Projector.jsx';
 import { SpeakerConsole, ModView } from './live/Speaker.jsx';
 import { TeachConsole } from './live/Teach.jsx';
+import { PlayConsole } from './live/PlayLive.jsx';
 import Stuck from './live/Stuck.jsx';
 import { PresenterPanel, TicketConsole, usePresent, usePresenterKeys } from './live/Presenter.jsx';
 
@@ -468,6 +469,8 @@ function CurrentBlock({ state, send, skew, code }) {
     );
   } else if (block.type === 'speaker') {
     body = <SpeakerConsole state={state} code={code} send={send} />;
+  } else if (block.type === 'play') {
+    body = <PlayConsole play={state.play} block={block} send={send} skew={skew} />;
   } else if (block.type === 'teach') {
     body = <TeachConsole block={block} check={state.check} here={state.here} send={send} skew={skew} />;
   } else if (block.type === 'close') {
