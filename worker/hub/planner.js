@@ -10,8 +10,8 @@
  */
 import { Hono } from 'hono';
 
-import { TEMPLATES, cleanBlocks, templateBlocks } from '../../shared/session-templates.js';
-import { publicPlan, validDate } from '../../shared/planner.js';
+import { cleanBlocks, templateBlocks } from '../../shared/session-templates.js';
+import { baseTemplate, publicPlan, validDate } from '../../shared/planner.js';
 import { chicagoDate } from '../../shared/daily.js';
 
 export const plannerAdminRouter = new Hono();
@@ -53,9 +53,9 @@ async function clean(db, body) {
   const title = String(body?.title ?? '').replace(/\s+/g, ' ').trim().slice(0, 80);
   if (!title) return { error: 'Give the session a title.' };
   const template = String(body?.template ?? '');
-  if (!Object.hasOwn(TEMPLATES, template)) return { error: 'Pick a template.' };
+  if (!baseTemplate(template)) return { error: 'Pick a template.' }; // a template or an HQ kit id
   let blocks = cleanBlocks(body?.blocks);
-  if (!blocks.length) blocks = templateBlocks(template);
+  if (!blocks.length) blocks = templateBlocks(baseTemplate(template));
   let ideaId = null;
   if (body?.ideaId != null && body.ideaId !== '') {
     ideaId = Number(body.ideaId);

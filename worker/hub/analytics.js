@@ -7,7 +7,7 @@
 import { Hono } from 'hono';
 
 import { seasonOf } from '../../shared/points.js';
-import { TEMPLATES } from '../../shared/session-templates.js';
+import { kindName } from '../../shared/planner.js';
 
 export const analyticsAdminRouter = new Hono();
 
@@ -82,7 +82,7 @@ export function byTemplate(meetings) {
     g.total += m.n;
     groups.set(key, g);
   }
-  const name = (t) => (t === 'dropin' ? 'Drop-in' : TEMPLATES[t]?.name ?? (t ? t : 'No template'));
+  const name = (t) => (t === 'dropin' ? 'Drop-in' : t ? kindName(t) : 'No template');
   return [...groups.values()]
     .map((g) => ({ ...g, name: name(g.template), avg: Math.round((g.total / g.meetings) * 10) / 10 }))
     .sort((a, b) => b.avg - a.avg || a.name.localeCompare(b.name));

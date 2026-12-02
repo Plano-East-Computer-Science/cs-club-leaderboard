@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { FORMATS, formatMinutes, prepSchedule, announcement, blockClock, daysBefore } from '../shared/club/formats.js';
 import { CHAPTERS } from '../shared/club/playbook.js';
 import { TEMPLATES, cleanBlocks, BLOCK_TYPES } from '../shared/session-templates.js';
+import { baseTemplate, kindName, varietyWarning } from '../shared/planner.js';
 
 const ids = new Set();
 for (const f of FORMATS) {
@@ -40,6 +41,20 @@ assert.ok(!/[{}]/.test(announcement(speaker, { date: '2026-12-02' })));
 
 const clock = blockClock(speaker, '4:30 PM');
 assert.deepEqual(clock.map((b) => b.at), ['4:30', '4:35', '4:38', '4:58', '5:20']);
+
+// A plan from a kit stores the kit id as its template: it keeps the kit's name and runs on the kit's base template.
+for (const f of FORMATS) {
+  assert.equal(baseTemplate(f.id), Object.hasOwn(TEMPLATES, f.id) ? f.id : f.template, `${f.id} base template`);
+  if (!Object.hasOwn(TEMPLATES, f.id)) assert.equal(kindName(f.id), f.name, `${f.id} shows as ${kindName(f.id)}`);
+}
+assert.equal(kindName('play'), 'Game night');
+assert.equal(kindName('build'), 'Build night');
+assert.equal(baseTemplate('nope'), null);
+assert.equal(baseTemplate('__proto__'), null);
+// Mock contest planned from the kit ('contest') and from the template ('mock') is the same kind of meeting.
+const held = ['2026-11-04', '2026-11-11', '2026-11-18'].map((date) => ({ date, template: 'mock' }));
+assert.ok(varietyWarning(held, { date: '2026-11-25', template: 'contest' }));
+assert.equal(varietyWarning(held, { date: '2026-11-25', template: 'play' }), null);
 
 for (const c of CHAPTERS) {
   assert.ok(c.id && c.title && c.line && c.body.length > 200, `chapter ${c.id} too thin`);
