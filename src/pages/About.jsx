@@ -40,24 +40,19 @@ export default function About() {
       <section className="sec" style={{ border: 0, paddingBottom: 12 }}>
         <div className="wrap">
           <div className="ab">
-            <Pane file="about.md" meta="plano east shs" cls="a">
+            <Pane file="About" meta="plano east shs" cls="a">
               {intro ? <Paras section={intro} /> : <div className="pn-b"><p className="d">No about text yet. An officer can add it in HQ, Settings, Page text.</p></div>}
             </Pane>
 
-            {/* V3-A: point values come from /api/club (shared/points.js), never from page text. */}
-            <Pane file="points.conf" meta={club ? `${club.points.length} rules` : 'loading'} cls="p">
+            {/* The full points table lives on Standings (from /api/club, shared/points.js), never from page text. */}
+            <Pane file="Points" meta="and the prize" cls="p">
               <div className="pn-b">
                 {pointsSec && paras(pointsSec)[0] && <p className="d">{paras(pointsSec)[0]}</p>}
-                <h4 className="k">cat rates</h4>
-                {club?.points.map((p) => (
-                  <div key={p.kind} className="prow">
-                    <span>{p.label}{p.cap && <small className="m"> ({p.cap})</small>}</span>
-                    <span className="g">{p.points}</span>
-                  </div>
-                ))}
+                <p>
+                  You earn points for coming to meetings, solving problems, building and competing. <Link className="uline" to="/compete#points">See what each one is worth</Link>.
+                </p>
                 {/* The prize rule comes from settings and shared/standings.js, never from page text,
                     so it always matches Standings (older page text said "end of the year"). */}
-                <h4 className="k">prize</h4>
                 <p>
                   First place this season wins {settings.prize_title || 'Meta Ray-Ban Display Glasses'}. Season points reset each
                   semester. Reach {TIER_NAMES[0]} ({seasonTiers[0]} points) and every season point is also a raffle ticket.
@@ -67,7 +62,7 @@ export default function About() {
 
             <div className="m" style={{ display: 'grid', gap: 16, alignContent: 'start' }}>
               {(meets || club?.meeting.note || meetSec) && (
-                <Pane file={meetSec ? slug(meetSec.h) : 'meetings'} meta="when and where">
+                <Pane file={meetSec ? meetSec.h : "Meetings"} meta="when and where">
                   {(meets || club?.meeting.note) && (
                     <div className="pn-b" style={meetSec ? { paddingBottom: 0 } : undefined}>
                       {meets && <p className="g">{meets}</p>}
@@ -84,7 +79,7 @@ export default function About() {
               ))}
             </div>
 
-            <Pane file="tiers.conf" meta={`${TIERS.length} tiers`} cls="t">
+            <Pane file="Tiers" meta={`${TIERS.length} tiers`} cls="t">
               <ol className="tl">
                 {TIERS.map((t) => (
                   <li key={t.name} style={{ '--c': t.color }}><i /><b>{t.name}</b><span>{t.min}+</span></li>
@@ -92,10 +87,11 @@ export default function About() {
               </ol>
             </Pane>
 
-            <Pane file="get_in" meta="contact" cls="gi">
+            <Pane file="Get involved" meta="contact" cls="gi">
               <div className="pn-b">
                 <Link className="btn pri" to="/join">How to join</Link>
                 <Link className="btn" to="/cyber">Cybersecurity Committee</Link>
+                <Link className="btn" to="/archive">Past seasons</Link>
                 <Link className="btn" to="/standings">See the standings</Link>
                 {settings.discord_url && <a className="btn" href={settings.discord_url} target="_blank" rel="noreferrer noopener">Join the Discord</a>}
                 {settings.email && <a className="btn" href={`mailto:${settings.email}`}>Email an officer</a>}
@@ -108,7 +104,7 @@ export default function About() {
       {officers.length > 0 && (
         <section className="sec" style={{ border: 0, paddingTop: 12 }}>
           <div className="wrap">
-            <h2>The officers <small>ls officers/</small></h2>
+            <h2>The officers</h2>
             <div className="og">
               {officers.map((o, i) => (
                 <article key={o.id} className="of sp rv" style={{ '--d': i % 3 }}>

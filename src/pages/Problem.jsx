@@ -60,7 +60,7 @@ export default function Problem() {
   return (
     <div className="pb-page">
       <header className="mb-6">
-        <Link to="/arena" className="eyebrow hover:underline">Back to the board</Link>
+        <Link to="/practice" className="eyebrow hover:underline">Back to the board</Link>
         <h1 className="display mt-2 text-[clamp(1.8rem,5vw,2.8rem)] leading-[1] font-extrabold">{p.title}</h1>
         <p className="mono mt-2 text-xs" style={{ color: 'var(--ink-faint)' }}>
           Difficulty {p.difficulty} of 5{p.tags.length ? `, ${p.tags.join(', ')}` : ''}
@@ -82,7 +82,7 @@ export default function Problem() {
           {solved && (
             <p className="mt-4 text-sm" role="status" style={{ color: 'var(--up)' }}>
               {solved === 'saved' ? 'Solved. The rung is ticked on your board. ' : 'Solved. Sign in to save it to your board. '}
-              <Link className="uline" to="/arena">Back to the board</Link>
+              <Link className="uline" to="/practice">Back to the board</Link>
             </p>
           )}
           <div className="mt-4"><Editorials slug={slug} refreshKey={solved ? 1 : 0} /></div>

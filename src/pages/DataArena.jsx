@@ -39,7 +39,7 @@ export default function DataArena() {
       <section className="sec">
         <div className="wrap">
           <p className="ar-note" style={{ marginTop: 0, marginBottom: 14 }}>
-            <Link className="uline" to="/arena">Back to the board</Link>. Python runs in your browser from this site, so it works on school wifi. The first time you start a notebook it downloads about 20 MB.
+            <Link className="uline" to="/practice">Back to the board</Link>. Python runs in your browser from this site, so it works on school wifi. The first time you start a notebook it downloads about 20 MB.
           </p>
           {d.challenges.length === 0 ? (
             <p className="ar-note">No challenges yet. Officers add them from the officer page.</p>
