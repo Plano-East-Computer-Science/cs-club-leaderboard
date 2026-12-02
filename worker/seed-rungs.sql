@@ -1,4 +1,4 @@
--- C1. Starter ladders for the Board, 61 rungs. Safe to re-run: (track, url) is unique.
+-- C1. Starter ladders for the Board, 60 rungs. Safe to re-run: (track, url) is unique.
 -- Every outside link was checked to load on 2026-11-17 (Codeforces answers bots with 403;
 -- those four problems are long-standing). Internal /p/ rungs need worker/seed-problems.sql.
 -- The cyber "club flag" rung stores only the SHA-256 of its answer.
@@ -62,4 +62,3 @@ INSERT OR IGNORE INTO rungs (track, tier, ord, title, url, hint, difficulty, tag
 INSERT OR IGNORE INTO rungs (track, tier, ord, title, url, hint, difficulty, tags, verify, answer_hash, created_by) VALUES ('cyber', 'basics', 3, 'OverTheWire: Bandit', 'https://overthewire.org/wargames/bandit/', 'Learn the command line by breaking into levels over SSH. Do it at home.', 2, 'linux', 'checkbox', '', 'seed');
 INSERT OR IGNORE INTO rungs (track, tier, ord, title, url, hint, difficulty, tags, verify, answer_hash, created_by) VALUES ('cyber', 'ctf', 0, 'picoCTF practice gym', 'https://play.picoctf.org/practice', 'Hundreds of past challenges. Filter by General Skills and sort by solves.', 2, 'picoctf', 'checkbox', '', 'seed');
 INSERT OR IGNORE INTO rungs (track, tier, ord, title, url, hint, difficulty, tags, verify, answer_hash, created_by) VALUES ('cyber', 'ctf', 1, 'CryptoHack', 'https://cryptohack.org/', 'Cryptography challenges, from XOR up to real attacks.', 3, 'crypto', 'checkbox', '', 'seed');
-INSERT OR IGNORE INTO rungs (track, tier, ord, title, url, hint, difficulty, tags, verify, answer_hash, created_by) VALUES ('contest', 'bronze', -1, 'Python from zero', '/learn/python-from-zero', 'Never coded? Six short steps: print, variables, input, if, loops, lists. Already coding? Skip it.', 1, 'course,python', 'checkbox', '', 'seed');
