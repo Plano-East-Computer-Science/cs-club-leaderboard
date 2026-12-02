@@ -264,6 +264,7 @@ export async function purgeUser(db, id) {
   mine(`UPDATE ctf_challenges SET author_user_id = NULL, author_name = 'Former member' WHERE author_user_id = ?`, id);
   mine('DELETE FROM login_tokens WHERE email = ?', u.email);
   mine('DELETE FROM subscribers WHERE email = ?', u.email);
+  mine('UPDATE alumni SET user_id = NULL WHERE user_id = ?', id);
   mine(`UPDATE officer_log SET officer_user_id = NULL, officer_name = 'former officer' WHERE officer_user_id = ?`, id);
   mine(`UPDATE activity SET decided_by = NULL, decided_name = 'former officer' WHERE decided_by = ?`, id);
   mine(`UPDATE portfolio_signoffs SET officer_id = NULL, officer_name = 'former officer' WHERE officer_id = ?`, id);

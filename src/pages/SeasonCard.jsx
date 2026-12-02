@@ -181,6 +181,20 @@ export function Mentoring() {
         </ul>
       )}
       {d.matches.length > 0 && <p className="pf2-note">An officer passes your introduction along. Mentors are never given your email, and you are never given theirs.</p>}
+      {d.mentoring?.length > 0 && (
+        <>
+          <h3 className="ui-title">You are mentoring</h3>
+          <ul className="pf2-list">
+            {d.mentoring.map((m) => (
+              <li key={m.id} className="pf2-row">
+                <span><b>{m.first_name}</b></span>
+                <small>{m.topic}, {m.semester_label}</small>
+              </li>
+            ))}
+          </ul>
+          <p className="pf2-note">An officer passes the introduction along. You only see first names here, never emails.</p>
+        </>
+      )}
       {d.request ? (
         <p className="pf2-note">
           <Pill>Waiting for a match</Pill> You asked for help with {d.request.topic}. An officer pairs you with a graduate, usually within a couple of weeks.{' '}

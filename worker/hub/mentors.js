@@ -17,7 +17,7 @@ const clean = (v, max) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, m
 
 /* --------------------------------- member --------------------------------- */
 
-// Only the member's own rows. The mentor's name, year and what they do; never `contact`.
+// Only the member's own rows (as mentee, or as the mentor an officer linked to their account). The mentor's name, year and what they do; never `contact`.
 mentorsRouter.get('/me/mentoring', requireUser, async (c) => {
   const db = c.env.DB;
   const id = c.get('user').id;
@@ -31,7 +31,17 @@ mentorsRouter.get('/me/mentoring', requireUser, async (c) => {
       .bind(id)
       .all()
   ).results.map((m) => ({ ...m, semester_label: seasonLabel(m.semester) }));
-  return c.json({ request: request ?? null, matches });
+  // Matches where this member is the mentor: the mentee's first name, topic and semester only.
+  const mentoring = (
+    await db
+      .prepare(
+        `SELECT m.id, m.topic, m.semester, u.name FROM mentor_matches m JOIN alumni a ON a.id = m.alumni_id JOIN users u ON u.id = m.user_id
+         WHERE a.user_id = ? AND u.deleted_at IS NULL ORDER BY m.id DESC`
+      )
+      .bind(id)
+      .all()
+  ).results.map((m) => ({ id: m.id, topic: m.topic, first_name: String(m.name).trim().split(/\s+/)[0], semester_label: seasonLabel(m.semester) }));
+  return c.json({ request: request ?? null, matches, mentoring });
 });
 
 mentorsRouter.post('/mentors/request', requireUser, async (c) => {
