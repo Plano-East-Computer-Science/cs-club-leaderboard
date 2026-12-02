@@ -1097,3 +1097,26 @@ CREATE TABLE IF NOT EXISTS team_post_ins (
   created_at TEXT    NOT NULL DEFAULT (datetime('now')),
   PRIMARY KEY (post_id, user_id)
 );
+
+/* ======================== Launch F3: mentor match ======================== */
+-- A member asks to be matched in a topic (status open | matched | closed); an officer pairs
+-- them with a graduate from `alumni` for a semester (a season key like 2026-fall). The member
+-- sees the mentor's name, topic and semester on their own profile; never contact details.
+-- Owned by worker/hub/mentors.js. Migration 030.
+CREATE TABLE IF NOT EXISTS mentor_requests (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  topic      TEXT    NOT NULL,
+  status     TEXT    NOT NULL DEFAULT 'open',
+  created_at TEXT    NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_mentor_requests_status ON mentor_requests(status, created_at);
+CREATE TABLE IF NOT EXISTS mentor_matches (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  alumni_id  INTEGER NOT NULL REFERENCES alumni(id) ON DELETE CASCADE,
+  topic      TEXT    NOT NULL,
+  semester   TEXT    NOT NULL,
+  created_at TEXT    NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (user_id, alumni_id, semester)
+);

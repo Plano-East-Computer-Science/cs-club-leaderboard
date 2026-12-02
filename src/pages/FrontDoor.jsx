@@ -137,6 +137,7 @@ export default function FrontDoor() {
             <div className="fd-cta">
               <Button to="/signin" variant="primary" size="lg">Create your account</Button>
               <Button to="/signin" variant="ghost" size="lg">Sign in</Button>
+              <Button to="/start" variant="ghost" size="lg">New to coding? Start here</Button>
             </div>
           </div>
           <div className="fd-hero__meet ui-enter">

@@ -89,6 +89,7 @@ export default function About() {
             <Pane file="Get involved" meta="contact" cls="gi">
               <div className="pn-b">
                 <Link className="btn pri" to="/join">How to join</Link>
+                <Link className="btn" to="/start">New to coding? Start here</Link>
                 <Link className="btn" to="/cyber">Cybersecurity Committee</Link>
                 <Link className="btn" to="/archive">Past seasons</Link>
                 <Link className="btn" to="/standings">See the standings</Link>
