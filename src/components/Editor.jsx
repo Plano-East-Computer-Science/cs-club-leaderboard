@@ -75,6 +75,8 @@ export default function Editor({
 
   useEffect(() => api.current?.setDoc(value), [value]);
   useEffect(() => api.current?.setLang(lang), [lang]);
+  // The label is set once at creation; the language tabs change it, so keep the name in step.
+  useEffect(() => host.current?.querySelector('.cm-content')?.setAttribute('aria-label', label), [label, state]);
   useEffect(() => api.current?.setDiagnostics(diagnostics), [diagnostics]);
 
   const keys = useCodeKeys(value, (v) => onChange?.(v), onRun);

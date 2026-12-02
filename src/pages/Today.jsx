@@ -24,7 +24,7 @@ import { api } from '../lib/api.js';
 import { useApi } from '../lib/ui.js';
 import { useClub, pointsOf } from '../lib/club.js';
 import { parseTs } from '../lib/season.js';
-import { whenLabel } from '../../shared/planner.js';
+import { whenLabel, todaysMeeting } from '../../shared/planner.js';
 import { daysUntil } from '../lib/format.js';
 import ReportButton from '../components/ReportButton.jsx';
 import EarlyAsk from './live/EarlyAsk.jsx';
@@ -452,7 +452,7 @@ export default function Today({ user }) {
   const next = club?.next;
   const today = todayIso();
   const regular = m && nextOn(m.day);
-  const meetingToday = Boolean((next && next.date === today) || regular === today);
+  const { today: meetingToday, plan } = todaysMeeting({ next, regular, today });
   const nextDate = next?.date ?? regular;
 
   return (
@@ -477,10 +477,10 @@ export default function Today({ user }) {
               when={meetingToday ? whenLabel(today) : nextDate ? whenLabel(nextDate) : `${m.day}s`}
               time={m.time}
               place={m.place}
-              title={next?.title || (d.meeting.kind === 'planned' && !d.meeting.plan ? d.meeting.info : 'Weekly meeting')}
-              kind={next?.kind}
-              speaker={next?.speaker}
-              note={!next && d.meeting.extra ? d.meeting.extra : undefined}
+              title={plan?.title || (d.meeting.kind === 'planned' && !d.meeting.plan ? d.meeting.info : 'Weekly meeting')}
+              kind={plan?.kind}
+              speaker={plan?.speaker}
+              note={!plan && d.meeting.extra ? d.meeting.extra : undefined}
               action={meetingToday ? <Button to="/room" variant="secondary" icon={CalendarBlank}>Have a code? Join</Button> : null}
             />
           )}
