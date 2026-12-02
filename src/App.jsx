@@ -56,6 +56,7 @@ const LearnPlayer = lazy(() => import('./next/learn/Player.jsx'));
 const Hq = lazy(() => import('./pages/hq/Hq.jsx'));
 // Play: daily coding games. Lazy, so the word lists load only on the games.
 const Play = lazy(() => import('./next/play/Play.jsx'));
+const PlayStats = lazy(() => import('./next/play/Stats.jsx'));
 const PlayGame = lazy(() => import('./next/play/GamePage.jsx'));
 // Future door: college plan and tracker. Lazy; the board itself is src/pages/Opportunities.jsx.
 const FutureCollege = lazy(() => import('./next/future/College.jsx'));
@@ -175,6 +176,7 @@ function Shell() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/play" element={<Suspense fallback={null}><Play /></Suspense>} />
+          <Route path="/play/stats" element={<Suspense fallback={null}><PlayStats /></Suspense>} />
           <Route path="/play/:game" element={<Suspense fallback={null}><PlayGame /></Suspense>} />
           {/* Wave 4 doors. Practice and Compete wrap the existing pages until Wave 7 rebuilds them. */}
           <Route path="/practice" element={<Arena />} />

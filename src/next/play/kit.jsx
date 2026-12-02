@@ -2,9 +2,9 @@
  * Pieces every Play game uses: Java code with light highlighting, hearts,
  * the result panel with its copyable share text, and a key handler.
  */
-import { Fragment, useEffect, useRef } from 'react';
-import { Copy, Heart } from '@phosphor-icons/react';
-import { Button, useToast, cx } from '../../ui/index.js';
+import { createContext, Fragment, useContext, useEffect, useRef, useState } from 'react';
+import { Copy, DownloadSimple, Heart } from '@phosphor-icons/react';
+import { Button, Dialog, useToast, cx } from '../../ui/index.js';
 
 /* ----------------------------------- code ----------------------------------- */
 
@@ -91,6 +91,116 @@ async function copyText(text) {
 
 export const shareLink = () => `${location.host}/play`;
 
+/** { name, date, daily } for the game on screen, so the result panel can title its share card. */
+export const PlayCtx = createContext(null);
+
+/* -------------------------------- share image -------------------------------- */
+
+const css = (name, fallback) => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
+
+/** The colour a grid square class paints, read from the live stylesheet so the card matches the site. */
+function squareColor(kind) {
+  const el = document.createElement('span');
+  el.className = `pl-grid__c pl-c-${kind}`;
+  el.style.cssText = 'position:absolute;visibility:hidden';
+  document.body.append(el);
+  const c = getComputedStyle(el).backgroundColor;
+  el.remove();
+  return c;
+}
+
+/**
+ * The share card as a canvas: game, date, the coloured result grid and the site name. Nothing
+ * that reveals an answer (no word, no headline), only the squares.
+ */
+export function drawCard({ name, date, grid, daily }) {
+  const W = 1080;
+  const H = 1080;
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const g = canvas.getContext('2d');
+  const font = 'system-ui, -apple-system, "Segoe UI", sans-serif';
+  g.fillStyle = css('--s1', '#16181d');
+  g.fillRect(0, 0, W, H);
+  g.fillStyle = css('--tc-deep', '#1f6f5b');
+  g.fillRect(0, 0, W, 16);
+  g.textAlign = 'center';
+  g.fillStyle = css('--t1', '#f3f4f6');
+  g.font = `800 120px ${font}`;
+  g.fillText(name, W / 2, 190);
+  g.fillStyle = css('--t3', '#9aa0aa');
+  g.font = `500 44px ${font}`;
+  g.fillText(daily ? date : 'Practice round', W / 2, 262);
+
+  const rows = grid.split('\n').map((r) => Array.from(r).filter((c) => CELL[c]));
+  const cols = Math.max(...rows.map((r) => r.length));
+  const cell = Math.min(140, 800 / cols, 560 / rows.length);
+  const gap = cell * 0.14;
+  const gw = cols * cell + (cols - 1) * gap;
+  const gh = rows.length * cell + (rows.length - 1) * gap;
+  const x0 = (W - gw) / 2;
+  const y0 = 330 + (560 - gh) / 2;
+  const color = {};
+  rows.forEach((row, r) =>
+    row.forEach((c, i) => {
+      g.fillStyle = color[c] ??= squareColor(CELL[c]);
+      g.beginPath();
+      g.roundRect(x0 + i * (cell + gap), y0 + r * (cell + gap), cell, cell, cell * 0.16);
+      g.fill();
+    })
+  );
+
+  g.fillStyle = css('--t1', '#f3f4f6');
+  g.font = `700 46px ${font}`;
+  g.fillText('Plano East CS Club', W / 2, 960);
+  g.fillStyle = css('--t3', '#9aa0aa');
+  g.font = `500 38px ${font}`;
+  g.fillText(shareLink(), W / 2, 1018);
+  return canvas;
+}
+
+/** Preview dialog for the share card with a Save button (the system share sheet where it takes files). */
+function ShareImage({ open, onOpenChange, info }) {
+  const [url, setUrl] = useState(null);
+  const blob = useRef(null);
+  useEffect(() => {
+    if (!open) return;
+    let off = false;
+    drawCard(info).toBlob((b) => {
+      if (off || !b) return;
+      blob.current = b;
+      setUrl(URL.createObjectURL(b));
+    }, 'image/png');
+    return () => {
+      off = true;
+      setUrl((u) => (u && URL.revokeObjectURL(u), null));
+    };
+  }, [open, info.name, info.date, info.grid, info.daily]);
+  const file = `${info.name.toLowerCase().replace(/\W+/g, '-')}-${info.daily ? info.date : 'practice'}.png`;
+  const save = async () => {
+    const f = new File([blob.current], file, { type: 'image/png' });
+    if (navigator.canShare?.({ files: [f] })) {
+      try {
+        await navigator.share({ files: [f] });
+        return;
+      } catch (e) {
+        if (e?.name === 'AbortError') return;
+      }
+    }
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = file;
+    a.click();
+  };
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange} title="Share image" className="pl-card-dlg">
+      {url ? <img className="pl-card-img" src={url} alt={`Share card for ${info.name}: the colored squares of your result, no answers shown.`} /> : <p>Drawing the card.</p>}
+      <Button variant="primary" icon={DownloadSimple} onClick={save} disabled={!url}>Save image</Button>
+    </Dialog>
+  );
+}
+
 /**
  * The end of a round: a big headline, the grid, Copy result, then whatever
  * the game wants to explain. `footer` comes from the game page (next game,
@@ -98,6 +208,8 @@ export const shareLink = () => `${location.host}/play`;
  */
 export function Result({ headline, sub, grid, share, footer, children }) {
   const toast = useToast();
+  const ctx = useContext(PlayCtx);
+  const [card, setCard] = useState(false);
   const ref = useRef(null);
   useEffect(() => {
     ref.current?.focus({ preventScroll: true });
@@ -111,9 +223,11 @@ export function Result({ headline, sub, grid, share, footer, children }) {
       <Grid text={grid} />
       <div className="pl-result__a">
         {share && <Button variant="primary" icon={Copy} onClick={copy}>Copy result</Button>}
+        {ctx && grid && <Button variant="secondary" icon={DownloadSimple} onClick={() => setCard(true)}>Share image</Button>}
         {footer}
       </div>
       {children}
+      {ctx && grid && <ShareImage open={card} onOpenChange={setCard} info={{ ...ctx, grid }} />}
     </section>
   );
 }

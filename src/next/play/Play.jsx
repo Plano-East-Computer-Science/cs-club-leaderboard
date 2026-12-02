@@ -1,11 +1,11 @@
 /**
  * /play: the game menu. Today's six games as big tiles with done or not,
- * the streak, the time until new puzzles, and the weekly club board for
- * signed-in members. The one loud page on the site.
+ * the streak, the time until new puzzles, and the weekly club board (open to
+ * everyone, first names only). The one loud page on the site.
  */
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Fire, Check, Bug, Play as PlayIcon } from '@phosphor-icons/react';
+import { Fire, Check, Bug, ChartBar, Play as PlayIcon } from '@phosphor-icons/react';
 import { Button, useSession, cx } from '../../ui/index.js';
 import { api } from '../../lib/api.js';
 import { chicagoDate, msToNextPuzzle } from '../../../shared/next/play/core.js';
@@ -46,9 +46,8 @@ function WeekBoard({ user, results }) {
   const [board, setBoard] = useState(null);
   const finished = Object.keys(results).length; // refetch when a game is finished, not on every sync
   useEffect(() => {
-    if (!user) return;
     let on = true;
-    sync()
+    (user ? sync() : Promise.resolve())
       .then(() => api.get('/play/board'))
       .then((b) => on && setBoard(b))
       .catch(() => on && setBoard({ rows: [], error: true }));
@@ -57,15 +56,6 @@ function WeekBoard({ user, results }) {
     };
   }, [user, finished]);
 
-  if (!user) {
-    return (
-      <section className="pl-week" aria-labelledby="pl-week-h">
-        <h2 id="pl-week-h" className="pl-week__h">This week in the club</h2>
-        <p className="pl-week__p">Sign in to join the weekly board and keep your streak on every device. Games work without an account.</p>
-        <Button to="/signin" variant="secondary">Sign in</Button>
-      </section>
-    );
-  }
   return (
     <section className="pl-week" aria-labelledby="pl-week-h">
       <h2 id="pl-week-h" className="pl-week__h">This week in the club</h2>
@@ -86,6 +76,12 @@ function WeekBoard({ user, results }) {
             </li>
           ))}
         </ol>
+      )}
+      {!user && (
+        <p className="pl-week__p">
+          Sign in to put your name on the board and keep your streak on every device. Games work without an account.{' '}
+          <Link to="/signin" className="pl-week__link">Sign in</Link>
+        </p>
       )}
       <p className="pl-small">Points from games here are just for fun. They never change club standings.</p>
     </section>
@@ -142,6 +138,10 @@ export default function Play() {
           </li>
         ))}
       </ul>
+
+      <p className="pl-statslink">
+        <Button to="/play/stats" variant="secondary" icon={ChartBar}>Your stats</Button>
+      </p>
 
       <WeekBoard user={user} results={results} />
     </div>

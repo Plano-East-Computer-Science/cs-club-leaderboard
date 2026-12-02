@@ -570,3 +570,50 @@
     transition: none !important;
   }
 }
+
+/* ------------------------- stats, share card, practice (launch B2) ------------------------- */
+
+.pl-practice { margin: 0 0 14px; text-align: center; font-size: 14px; color: var(--t2); }
+.pl-statslink { margin: 24px 0 0; }
+.pl-week__link { color: var(--tc); font-weight: 600; }
+.pl-card-img { display: block; width: 100%; max-width: 420px; margin: 0 auto 14px; border-radius: 12px; border: 1px solid var(--line); }
+.pl-card-dlg .ui-btn { width: 100%; }
+
+.pl-st { display: grid; gap: 18px; max-width: 640px; margin-inline: auto; align-content: start; }
+.pl-st__tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.pl-st__tabs button {
+  border: 1px solid var(--line);
+  background: var(--s1);
+  color: var(--t2);
+  font: 600 14px/1 var(--sans);
+  padding: 10px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.pl-st__tabs button[aria-pressed='true'] { background: var(--tc-deep); color: var(--on-g); border-color: transparent; }
+.pl-st__nums { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.pl-st__n { display: grid; gap: 4px; padding: 14px 8px; text-align: center; background: var(--s1); border: 1px solid var(--line); border-radius: var(--r-lg); }
+.pl-st__n strong { font: 800 clamp(24px, 6vw, 32px) / 1 var(--disp); font-variant-numeric: tabular-nums; }
+.pl-st__n span { font-size: 12px; color: var(--t3); }
+.pl-st__rec { margin: 0; color: var(--t2); }
+.pl-st__rec strong { color: var(--t1); }
+.pl-st__h { margin: 0 0 8px; font: 700 18px/1.2 var(--disp); }
+.pl-st__dist { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.pl-st__dist li { display: grid; grid-template-columns: 24px 1fr; gap: 8px; align-items: center; }
+.pl-st__l { font: 700 15px/1 var(--disp); color: var(--t3); text-align: center; }
+.pl-st__bar {
+  display: block;
+  width: max(var(--w), 36px);
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: var(--tc-deep);
+  color: var(--on-g);
+  font: 700 14px/1 var(--sans);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.pl-st__bar[data-zero] { background: var(--s2); color: var(--t3); }
+.pl-st__empty, .pl-st__note { margin: 0; color: var(--t2); }
+.pl-st__note { font-size: 14px; color: var(--t3); }
+.pl-st__a { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 420px) { .pl-st__nums { grid-template-columns: repeat(2, 1fr); } }
