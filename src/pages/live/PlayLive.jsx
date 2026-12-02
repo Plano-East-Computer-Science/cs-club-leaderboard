@@ -11,7 +11,7 @@
  *
  * A new game adds a Tile, a phone board and an Answer case here.
  */
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Backspace } from '@phosphor-icons/react';
 import { cx } from '../../ui/index.js';
 import { gameBySlug } from '../../../shared/next/play/core.js';
@@ -253,8 +253,13 @@ function TracePhone({ play, send }) {
 
 export function PlayPhone({ play, send, skew }) {
   const left = useLeft(play.phase === 'live' ? play.endsAt : 0, skew);
+  const box = useRef(null);
+  // Under the room header the keyboard starts below the fold on most phones (and in landscape, the whole game does).
+  useEffect(() => {
+    if (play.phase === 'live') box.current?.scrollIntoView({ block: 'nearest' });
+  }, [play.id]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <section className="card lv-phone grid gap-4 p-4" aria-label={play.name} data-tile={gameBySlug(play.game)?.tile}>
+    <section ref={box} className="card lv-phone grid gap-4 p-4" aria-label={play.name} data-tile={gameBySlug(play.game)?.tile}>
       <div className="lv-phone-h">
         <h2 className="text-xl font-bold">{play.name}</h2>
         {play.phase === 'live' ? <span className="lv-clock" role="timer" aria-label={`${clock(left)} left`}>{clock(left)}</span> : <span className="mono">{play.phase === 'revealed' ? 'Revealed' : 'Time'}</span>}

@@ -15,7 +15,8 @@ import { officerOf } from './team.js';
 import { recordActivity } from './ledger.js';
 import { syncQuests } from './quests.js';
 import { publicName } from './names.js';
-import { TEMPLATES, lengthOf } from '../../shared/session-templates.js';
+import { lengthOf } from '../../shared/session-templates.js';
+import { baseTemplate } from '../../shared/planner.js';
 import { sqlTime } from '../../shared/points.js';
 import { getPlan } from './planner.js';
 import { meetingStart } from '../../shared/live.js';
@@ -81,7 +82,7 @@ roomsAdminRouter.post('/rooms', async (c) => {
   const title = String(body?.title ?? plan?.title ?? '').trim().slice(0, 80) || 'Meeting';
   // B1/B10: a template id, or "dropin" for a Panther Pause room with no agenda.
   const template = plan ? plan.template : String(body?.template ?? 'build');
-  if (template !== 'dropin' && !Object.hasOwn(TEMPLATES, template)) return c.json({ error: 'Pick a template.' }, 400);
+  if (template !== 'dropin' && !baseTemplate(template)) return c.json({ error: 'Pick a template.' }, 400);
   const kind = template === 'dropin' ? 'dropin' : 'meeting';
   const minutes = lengthOf(body?.minutes); // V3-A: 60 or 120; a planned session brings its own blocks
   let code = null;
@@ -99,7 +100,7 @@ roomsAdminRouter.post('/rooms', async (c) => {
   if (code) {
     if (plan) await c.env.DB.prepare('UPDATE planned_sessions SET room_code = ? WHERE id = ?').bind(code, plan.id).run();
     // H1: the room's own gateway code. Members who check in see it; no code to hand out.
-    await openRoomGateway(c.env.DB, code, template).catch((err) => console.error('room gateway failed', err?.message ?? err));
+    await openRoomGateway(c.env.DB, code, baseTemplate(template) ?? template).catch((err) => console.error('room gateway failed', err?.message ?? err));
     await notify(c.env, c.env.DB, `Room ${code} is open: ${title}. Join at ${new URL(c.req.url).origin}/room`);
     return c.json({ code, title, kind, template, minutes });
   }
@@ -372,6 +373,7 @@ roomsRouter.get('/rooms/:code/ws', async (c) => {
   headers.set('x-code', code); // the room records duel results and artifacts under it
   headers.set('x-kind', room.kind || 'meeting');
   headers.set('x-template', room.template || 'build');
+  if (room.closed_at) headers.set('x-closed', '1'); // closed from HQ or the cron: the room ends for the console too
   headers.set('x-minutes', String(room.minutes ?? '')); // V3-A: which length of the template
   // G1: a planned session's blocks (already validated when saved) are the room's run-of-show.
   const planned = await c.env.DB.prepare('SELECT blocks, date FROM planned_sessions WHERE room_code = ?').bind(code).first();

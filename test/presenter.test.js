@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import { makeTestDb } from './d1-shim.js';
 import { Room, TICKET_Q } from '../worker/hub/room-do.js';
 import * as S from '../worker/hub/session.js';
+import { projectorFeatures } from '../shared/live.js';
 
 const schema = fs.readFileSync(new URL('../worker/schema.sql', import.meta.url), 'utf8');
 let passed = 0;
@@ -178,6 +179,48 @@ const last = (ws) => ws.sent.at(-1);
   assert.equal(last(screen).frozen, false);
   assert.equal(last(screen).ended, true, 'ending the room shows the goodbye screen even if it was held');
   ok('ending the room releases blackout and freeze');
+
+  assert.equal(last(host).session.endsAt, 0, 'the block clock stops');
+  const cur = room.s.session.cur;
+  const sentBefore = host.sent.length;
+  await msg(host, { t: 'block_next' });
+  await msg(host, { t: 'block_time', minutes: 5 });
+  assert.equal(room.s.session.cur, cur, 'no more blocks after the end');
+  assert.equal(room.s.session.endsAt, 0, 'no more time after the end');
+  assert.ok(host.sent.slice(sentBefore).every((m) => m.t === 'notice'), 'controls get a notice, not a new state');
+  await msg(host, { t: 'end' }); // a second End is a no-op
+  assert.equal(host.sent.length, sentBefore + 2);
+  ok('an ended room stops its clock and refuses live controls');
+}
+
+/* ------------------------- closed elsewhere (HQ or cron) ------------------------ */
+{
+  const r2 = new Room(makeCtx([]), { DB: db });
+  await new Promise((r) => setTimeout(r, 0));
+  r2.s.session = S.newSession({ template: 'build' });
+  r2.s.session.endsAt = Date.now() + 60_000;
+  await r2.end();
+  assert.equal(r2.s.ended, true);
+  assert.equal(r2.s.session.endsAt, 0);
+  ok('end() closes a room the console never ended (the Worker sends x-closed on connect)');
+}
+
+/* ------------------------------ present on projector ----------------------------- */
+{
+  const laptop = { left: 0, top: 0, availLeft: 0, availTop: 0, availWidth: 1920, availHeight: 1040, isInternal: true };
+  const proj = { left: 1920, top: 0, availLeft: 1920, availTop: 0, availWidth: 1280, availHeight: 720, isInternal: false };
+  const where = 'popup,fullscreen,left=1920,top=0,width=1280,height=720';
+  assert.equal(projectorFeatures({ screens: [laptop, proj], currentScreen: laptop }), where);
+  // currentScreen may be a different object from the one in screens: position decides.
+  assert.equal(projectorFeatures({ screens: [laptop, proj], currentScreen: { ...laptop } }), where);
+  // Console on the projector by mistake: the other screen is the laptop panel, still the other one.
+  assert.equal(projectorFeatures({ screens: [laptop, proj], currentScreen: proj }), 'popup,fullscreen,left=0,top=0,width=1920,height=1040');
+  // Three screens: the external one beats a second built-in panel.
+  const side = { ...laptop, left: -1920, availLeft: -1920 };
+  assert.equal(projectorFeatures({ screens: [laptop, side, proj], currentScreen: laptop }), where);
+  assert.equal(projectorFeatures({ screens: [laptop], currentScreen: laptop }), null, 'one screen: no placement');
+  assert.equal(projectorFeatures(undefined), null);
+  ok('present on projector picks the other screen, external first, and nothing with one screen');
 }
 
 console.log(`presenter: ${passed} checks passed`);

@@ -7,8 +7,16 @@
  * hold answers, names, "ask Sam to go first") and never leave the officer routes.
  */
 import { BLOCK_LABEL, TEMPLATES } from './session-templates.js';
+import { formatById } from './club/formats.js';
 
-export const kindName = (template) => TEMPLATES[template]?.name ?? 'Meeting';
+/**
+ * A plan's (and its room's) `template` is a template id, or the id of the HQ kit it
+ * was planned from (shared/club/formats.js), so a Game night stays a Game night.
+ * A kit runs on its base template: baseTemplate() gives it, null for anything else.
+ */
+export const baseTemplate = (t) => (Object.hasOwn(TEMPLATES, t) ? t : formatById(t)?.template ?? null);
+
+export const kindName = (template) => TEMPLATES[template]?.name ?? formatById(template)?.name ?? 'Meeting';
 
 /** True for a real calendar date written YYYY-MM-DD. */
 export function validDate(s) {
@@ -32,7 +40,7 @@ export function varietyWarning(timeline, plan) {
     .filter((e) => e.template && e.date < plan.date && !(plan.id != null && e.planId === plan.id))
     .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
     .slice(-3);
-  if (prior.length < 3 || prior.some((e) => e.template !== plan.template)) return null;
+  if (prior.length < 3 || prior.some((e) => kindName(e.template) !== kindName(plan.template))) return null;
   return `The last 3 meetings were all ${kindName(plan.template)}. Consider a different kind.`;
 }
 

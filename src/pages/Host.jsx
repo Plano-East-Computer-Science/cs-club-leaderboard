@@ -26,6 +26,7 @@ import { TeachConsole } from './live/Teach.jsx';
 import { PlayConsole } from './live/PlayLive.jsx';
 import Stuck from './live/Stuck.jsx';
 import { PresenterPanel, TicketConsole, usePresent, usePresenterKeys } from './live/Presenter.jsx';
+import { Button, Card, PageHeader, Stat } from '../ui/index.js';
 
 const GOOD = '#2f8f5b';
 
@@ -99,7 +100,7 @@ function Refused({ code }) {
 /** The projector page: a second, read-only socket that the room treats as the projector. */
 function Screen({ code }) {
   const { state, refused, skew } = useRoomSocket(code, 'screen');
-  const tok = useCheckin(code);
+  const tok = useCheckin(state?.ended ? null : code); // no check-in word once the meeting is over
   if (refused) return <Refused code={code} />;
   if (!state) return <Spinner label="Connecting" />;
   // Double-click goes full screen, for when the one-click present could not.
@@ -537,6 +538,26 @@ function EndRoom({ state, onEnd, onCancel }) {
   );
 }
 
+/** After End room: nothing live is left, so the console becomes a summary with the next places to go. */
+function Ended({ state, code, closed }) {
+  return (
+    <div className="ses-ended grid gap-5">
+      <PageHeader title="Meeting ended" subtitle={`Room ${code} is closed. Attendance is paid when it closes.`} />
+      {closed && <p role="status" className="text-sm">{closed}</p>}
+      <Card className="ses-ended__card">
+        <div className="ses-ended__stats">
+          <Stat value={state.joined ?? state.here} label="checked in" />
+          <Stat value={state.exits ?? 0} label="did one thing" />
+        </div>
+        <div className="ses-ended__go">
+          <Button variant="primary" to={`/recap/${code}`}>Open the recap</Button>
+          <Button to="/hq/meetings">HQ Meetings</Button>
+        </div>
+      </Card>
+    </div>
+  );
+}
+
 function Console({ code }) {
   const { state, status, refused, skew, notice, send } = useRoomSocket(code);
   const [editing, setEditing] = useState(false);
@@ -546,6 +567,7 @@ function Console({ code }) {
   usePresenterKeys(state, send);
   if (refused) return <Refused code={code} />;
   if (!state) return <Spinner label="Connecting" />;
+  if (state.ended) return <Ended state={state} code={code} closed={closed} />;
   const dropin = state.session.kind === 'dropin';
 
   return (
