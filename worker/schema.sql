@@ -250,7 +250,9 @@ CREATE TABLE IF NOT EXISTS projects (
   repo_url    TEXT    NOT NULL DEFAULT '',
   demo_url    TEXT    NOT NULL DEFAULT '',
   hidden      INTEGER NOT NULL DEFAULT 0,
-  created_at  TEXT    NOT NULL DEFAULT (datetime('now'))
+  created_at  TEXT    NOT NULL DEFAULT (datetime('now')),
+  screenshot_url TEXT NOT NULL DEFAULT '',   -- migration 020
+  writeup        TEXT NOT NULL DEFAULT ''    -- migration 020
 );
 CREATE INDEX IF NOT EXISTS idx_projects_user ON projects(user_id);
 
