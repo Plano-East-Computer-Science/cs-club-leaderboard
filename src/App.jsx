@@ -4,7 +4,7 @@ import { BrowserRouter, Routes, Route, Navigate, Outlet, useLocation } from 'rea
 import { pageMeta } from '../shared/seo.js';
 import Home from './pages/Home.jsx';
 import Leaderboard from './pages/Leaderboard.jsx';
-import Student from './pages/Student.jsx';
+import Profile from './pages/Profile.jsx';
 import Opportunities from './pages/Opportunities.jsx';
 import Competitions from './pages/Competitions.jsx';
 import Competition from './pages/Competition.jsx';
@@ -30,7 +30,6 @@ import Gateway from './pages/Gateway.jsx';
 import Reader from './pages/Reader.jsx';
 import Build from './pages/Build.jsx';
 import Starter from './pages/Starter.jsx';
-import Portfolio from './pages/Portfolio.jsx';
 import Quests from './pages/Quests.jsx';
 import Ideas from './pages/Ideas.jsx';
 import Daily from './pages/Daily.jsx';
@@ -193,7 +192,8 @@ function Shell() {
           <Route path="/standings" element={<Moved to="/compete" />} />
           <Route path="/me" element={<Me />} />
           <Route path="/recap/:code" element={<Recap />} />
-          <Route path="/student/:id" element={<Student />} />
+          <Route path="/student/:id" element={<Profile mode="student" />} />
+          <Route path="/u/:id" element={<Profile mode="user" />} />
           <Route path="/curriculum" element={<Moved to="/practice" />} />
           <Route path="/competitions/:id" element={<Competition />} />
           <Route path="/puzzles" element={<Moved to="/play" />} />
@@ -228,7 +228,6 @@ function Shell() {
             <Route path="/gateway" element={<Gateway />} />
             <Route path="/read" element={<Reader />} />
             <Route path="/projects" element={<Navigate to="/build" replace />} />
-            <Route path="/u/:id" element={<Portfolio />} />
             <Route path="/privacy" element={<Privacy />} />
             <Route path="/parents" element={<Parents />} />
             <Route path="/archive" element={<Archive />} />
