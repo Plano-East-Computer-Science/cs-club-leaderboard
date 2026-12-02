@@ -91,3 +91,15 @@ export function exitNoteError(raw) {
   if (new Set(words.map((w) => w.toLowerCase())).size < 3) return 'Say something a little more specific than that.';
   return '';
 }
+
+/**
+ * Launch B1, Present on projector: the window.open features that put the projector page on a
+ * screen other than the console's, from getScreenDetails(). A screen that is not built in (the
+ * projector, not the laptop panel) wins. null when there is no other screen.
+ */
+export function projectorFeatures(details) {
+  const cur = details?.currentScreen;
+  const others = (details?.screens ?? []).filter((s) => s !== cur && (s.left !== cur?.left || s.top !== cur?.top));
+  const s = others.find((x) => !x.isInternal) ?? others[0];
+  return s ? `popup,fullscreen,left=${s.availLeft},top=${s.availTop},width=${s.availWidth},height=${s.availHeight}` : null;
+}

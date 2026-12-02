@@ -58,6 +58,7 @@ export function BlockTimer({ session, skew, big = false }) {
 export function useCheckin(code) {
   const [tok, setTok] = useState(null);
   useEffect(() => {
+    if (!code) return setTok(null);
     let stop = false;
     let timer = 0;
     const load = () =>

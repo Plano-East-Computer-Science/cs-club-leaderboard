@@ -13,6 +13,7 @@
  * projector socket honours them whichever window it is in.
  */
 import { useEffect, useRef, useState } from 'react';
+import { projectorFeatures } from '../../../shared/live.js';
 
 const HINT = 'Drag the projector tab to the projector screen and press F11. If the projector shows your console, press Win+P and pick Extend.';
 
@@ -21,24 +22,28 @@ export function usePresent(code) {
   const [hint, setHint] = useState('');
   const present = async () => {
     const url = `/host/${code}/screen`;
-    if ('getScreenDetails' in window) {
+    // isExtended false means one screen (or the projector set to Duplicate): no permission prompt, just the hint.
+    if ('getScreenDetails' in window && window.screen.isExtended !== false) {
       try {
-        const d = await window.getScreenDetails();
-        const other = d.screens.find((s) => s !== d.currentScreen);
-        if (other) {
-          const where = `left=${other.availLeft},top=${other.availTop},width=${other.availWidth},height=${other.availHeight}`;
-          // `fullscreen` asks Chrome for a full-screen popup on that monitor; a browser that ignores it still places the window there.
-          if (window.open(url, 'cs-projector', `popup,fullscreen,${where}`)) {
+        // `fullscreen` asks Chrome for a full-screen popup on that monitor; a browser that ignores it still places the window there.
+        const features = projectorFeatures(await window.getScreenDetails());
+        if (features) {
+          const w = window.open(url, 'cs-projector', features);
+          if (w) {
+            w.focus();
             setHint('Opened on the other screen. If it is not full screen, click it and press F11.');
-            return;
+          } else {
+            // The first time, answering the permission prompt uses up the click, so the browser blocks the window.
+            setHint('Click Present on projector once more to open it on the projector. If nothing opens, allow pop-ups for this site.');
           }
+          return;
         }
       } catch {
         /* permission refused: fall through to a plain tab */
       }
     }
-    window.open(url, 'cs-projector');
-    setHint(HINT);
+    const w = window.open(url, 'cs-projector');
+    setHint(w ? HINT : 'The browser blocked the projector tab. Allow pop-ups for this site, then click Present on projector again.');
   };
   return [present, hint];
 }
@@ -53,7 +58,7 @@ export function usePresenterKeys(state, send) {
       const el = e.target instanceof Element ? e.target : null;
       if (el?.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])')) return;
       const st = latest.current;
-      if (!st) return;
+      if (!st || st.ended) return;
       const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
       let m = null;
       if (k === ' ' || k === 'ArrowRight') {

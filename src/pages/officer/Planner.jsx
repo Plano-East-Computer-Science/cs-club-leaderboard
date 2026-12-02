@@ -10,7 +10,7 @@ import { useState } from 'react';
 import { api } from '../../lib/api.js';
 import { BlockEditor } from '../Session.jsx';
 import { BLOCK_LABEL, DEFAULT_LENGTH, LENGTHS, TEMPLATES, templateBlocks } from '../../../shared/session-templates.js';
-import { varietyWarning } from '../../../shared/planner.js';
+import { baseTemplate, kindName, varietyWarning } from '../../../shared/planner.js';
 import { Button, Field, Pill, useToast } from '../../ui/index.js';
 import { Warning } from '@phosphor-icons/react';
 
@@ -68,6 +68,7 @@ export function PlanEditor({ plan, data, onSaved, onCancel }) {
             setEditBlocks(false);
           }}
         >
+          {!Object.hasOwn(TEMPLATES, form.template) && <option value={form.template}>{kindName(form.template)} (kit)</option>}
           {Object.entries(TEMPLATES).map(([id, t]) => (
             <option key={id} value={id}>{t.name}</option>
           ))}
@@ -83,7 +84,9 @@ export function PlanEditor({ plan, data, onSaved, onCancel }) {
               type="button"
               aria-pressed={form.minutes === m}
               onClick={() => {
-                set({ minutes: m, blocks: templateBlocks(form.template, m) });
+                // A kit is one 60-minute version: a new length takes the blocks, and the name, of its base template.
+                const base = baseTemplate(form.template);
+                set({ template: base, minutes: m, blocks: templateBlocks(base, m) });
                 setEditBlocks(false);
               }}
             >

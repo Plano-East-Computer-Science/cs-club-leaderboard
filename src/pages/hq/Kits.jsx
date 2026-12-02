@@ -17,7 +17,8 @@ import { useLoad, dayLabel, inDays } from './bits.jsx';
 import Prose, { CopyBlock } from './Prose.jsx';
 
 /** The plan a kit fills in: same shape as blankPlan() in officer/Planner.jsx. */
-export const kitPlan = (kit, date) => ({ date, title: kit.name, template: kit.template, minutes: formatMinutes(kit), blocks: cleanBlocks(kit.blocks), ideaId: '' });
+// template is the kit's own id (shared/planner.js baseTemplate), so the plan, the room and the recap keep the kit's name.
+export const kitPlan = (kit, date) => ({ date, title: kit.name, template: kit.id, minutes: formatMinutes(kit), blocks: cleanBlocks(kit.blocks), ideaId: '' });
 
 const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Chicago' });
 const daysFromToday = (ymd) => daysBetween(today(), ymd);

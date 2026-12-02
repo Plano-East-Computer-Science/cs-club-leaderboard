@@ -314,6 +314,20 @@
 /* phone and console */
 .lv-phone-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
 .lv-phone .pl-kw__board{width:clamp(200px,calc((100dvh - 560px) * .8),300px)}
+/* A grid item is as wide as its longest line by default: a long Trace snippet must scroll inside, not widen the phone. */
+.lv-phone,.lv-phone>*{min-width:0}
+/* Scrolling the game into view stops short of the sticky top bar and the phone tab bar. */
+.lv-phone{scroll-margin:calc(var(--topbar-h) + 8px) 0 calc(var(--tabbar-h,0px) + env(safe-area-inset-bottom) + 8px)}
+/* A phone on its side: board beside the keyboard, so both fit between the top bar and the tab bar. */
+@media (orientation:landscape) and (max-height:500px){
+  .lv-phone .pl-kw{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:16px}
+  .lv-phone.lv-phone{padding:12px;gap:8px}
+  .lv-phone .pl-kw__board{width:clamp(110px,calc((100dvh - 200px) * .82),200px);gap:4px}
+  .lv-phone .pl-kw__row{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+  .lv-phone .pl-kw__t{font-size:clamp(12px,calc((100dvh - 200px) * .1),20px)}
+  .lv-phone .pl-kb{margin-top:0;gap:6px}
+  .lv-phone .pl-kb__k{height:40px}
+}
 .lv-phone .lv-clock{font:700 22px/1 var(--mono);color:var(--gold);font-variant-numeric:tabular-nums}
 .lv-done{font-weight:600;margin:0}
 .lv-ok{color:var(--ok)}

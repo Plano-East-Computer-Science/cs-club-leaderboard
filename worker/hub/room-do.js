@@ -9,7 +9,7 @@
  * storage so a room survives eviction mid-meeting.
  *
  * The Worker authenticates before forwarding and passes identity in headers
- * (x-role / x-uid / x-name, plus x-code / x-kind / x-template for the room);
+ * (x-role / x-uid / x-name, plus x-code / x-kind / x-template / x-closed for the room);
  * the DO is not reachable any other way. Students only get here after a
  * check-in with the rotating token (B4, rooms.js).
  *
@@ -149,6 +149,7 @@ export class Room {
       });
       await this.loadQuestions();
     }
+    if (request.headers.get('x-closed') === '1') await this.end(); // closed in D1, so the room is over here too
 
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
@@ -186,9 +187,27 @@ export class Room {
     this.broadcast();
   }
 
+  /**
+   * The meeting is over: stop everything that is live, stop the block clock and show the
+   * goodbye screen. From the console's End room, or on the next connect after the room was
+   * closed elsewhere (HQ Meetings, the auto-close cron).
+   */
+  async end() {
+    const s = this.s;
+    if (s.ended) return;
+    s.ended = true;
+    s.screen = { blackout: false, frame: null }; // the room sees the goodbye screen
+    s.q = s.q && { ...s.q, open: false };
+    if (s.duel?.phase === 'live') await this.closeRound();
+    if (s.contest?.phase === 'live') C.endContest(s.contest);
+    P.end(s.play);
+    if (s.session) s.session.endsAt = 0;
+  }
+
   /** Host controls. Returns an error sentence, 'skip' for an unknown message, or nothing. */
   async hostMessage(m) {
     const s = this.s;
+    if (s.ended) return m.t === 'end' ? 'skip' : 'This meeting has ended.';
     const now = Date.now();
     const sess = s.session;
     let r = null;
@@ -229,12 +248,7 @@ export class Room {
         break;
       }
       case 'end':
-        s.ended = true;
-        s.screen = { blackout: false, frame: null }; // the room sees the goodbye screen
-        s.q = s.q && { ...s.q, open: false };
-        if (s.duel?.phase === 'live') await this.closeRound();
-        if (s.contest?.phase === 'live') C.endContest(s.contest);
-        P.end(s.play);
+        await this.end();
         break;
       case 'pairs': {
         // B9: pair everyone connected; remembers this set so the next press rotates.
