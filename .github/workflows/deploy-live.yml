@@ -1,0 +1,141 @@
+# Deploy live: moves main onto https://peshcompsci.org (Worker cs-club-leaderboard, database cs-club).
+#
+# Runs only by hand (Actions -> Deploy live -> Run workflow) and only when `confirm` is GO.
+# Same steps as scripts/go-live.sh, for when nobody is at a machine with a wrangler login.
+# Uses the CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID secrets the dev deploy already uses.
+#
+# This repo is public, so nothing here prints or uploads member data. The database backup is
+# D1 Time Travel: step 1 logs the bookmark, and
+#   npx wrangler d1 time-travel restore cs-club --bookmark=<bookmark>
+# returns the database to that moment (any minute in the last 30 days also works).
+# Code rollback: npx wrangler rollback.
+#
+# make_lead: after you sign in once on the live site, run this with confirm empty and
+# make_lead ticked. It makes lead the one account that signed in during the last 30 minutes,
+# and does nothing if there is not exactly one.
+
+name: Deploy live
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Type GO to change the live database and deploy
+        required: false
+        default: ''
+      make_lead:
+        description: Make the one account that signed in in the last 30 minutes lead
+        type: boolean
+        default: false
+
+concurrency:
+  group: deploy-live
+  cancel-in-progress: false
+
+env:
+  CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+  CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+  DB: cs-club
+
+jobs:
+  deploy:
+    if: inputs.confirm == 'GO' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Test
+        run: npm test
+      - name: Build
+        run: npm run build
+
+      # First call to the live account: if the token cannot reach cs-club, this fails before anything changes.
+      - name: 1. Time Travel bookmark (the backup)
+        run: npx wrangler d1 time-travel info "$DB"
+
+      # Names only. A missing secret is filled from the matching GitHub secret if there is one,
+      # never overwritten. SESSION_SECRET, if missing, is a fresh random value nobody sees.
+      # If the list itself fails, stop: an unknown list must never look like "missing".
+      - name: 2. Live Worker secrets
+        env:
+          RESEND_API_KEY: ${{ secrets.DEV_RESEND_API_KEY }}
+          GOOGLE_CLIENT_ID: ${{ secrets.DEV_GOOGLE_CLIENT_ID }}
+          INGEST_TOKEN: ${{ secrets.INGEST_TOKEN }}
+        run: |
+          list=$(npx wrangler secret list) || { echo "Could not list live secrets; stopping before any change."; exit 1; }
+          have=$(grep -o '"name": *"[^"]*"' <<<"$list" | sed 's/.*"\([^"]*\)"$/\1/' || true)
+          echo "live has: $(echo $have)"
+          if ! grep -qx SESSION_SECRET <<<"$have"; then
+            openssl rand -hex 32 | npx wrangler secret put SESSION_SECRET >/dev/null && echo "SESSION_SECRET: created"
+          fi
+          for name in RESEND_API_KEY GOOGLE_CLIENT_ID INGEST_TOKEN; do
+            if grep -qx "$name" <<<"$have"; then echo "$name: already set, left alone"
+            elif [ -n "${!name}" ]; then printf '%s' "${!name}" | npx wrangler secret put "$name" >/dev/null && echo "$name: set from GitHub"
+            else echo "$name: missing (set it with wrangler secret put $name)"; fi
+          done
+          if grep -qx ADMIN_PASSWORD <<<"$have"; then echo "ADMIN_PASSWORD: set"; else echo "ADMIN_PASSWORD: missing (use make_lead instead)"; fi
+
+      # Columns first: CREATE TABLE IF NOT EXISTS never adds a column to a table that exists.
+      # 001 and 002 are skipped (002 drops an old table). Same rule as scripts/go-live.sh.
+      - name: 3. New columns
+        run: |
+          for f in worker/migrations/*.sql; do
+            n=$(basename "$f" | cut -c1-3)
+            [ "$((10#$n))" -ge 4 ] || continue
+            grep -E '^ALTER TABLE .* ADD COLUMN' "$f" | while IFS= read -r stmt; do
+              if out=$(npx wrangler d1 execute "$DB" --remote --command "$stmt" 2>&1); then
+                echo "applied: $stmt"
+              elif echo "$out" | grep -qE 'duplicate column name|no such table'; then
+                echo "skipped: $stmt"
+              else
+                echo "$out"; exit 1
+              fi
+            done
+          done
+
+      - name: 4. New tables and indexes
+        run: npx wrangler d1 execute "$DB" --remote --file worker/schema.sql
+
+      # Content only. Never seed.sql, seed-demo-standings.sql or seed-cycles.sql (made-up members).
+      - name: 5. Content
+        run: |
+          for f in worker/seed-problems.sql worker/seed-rungs.sql worker/seed-data-arena.sql worker/seed-packs.sql; do
+            npx wrangler d1 execute "$DB" --remote --file "$f"
+          done
+
+      - name: 6. Deploy
+        run: npx wrangler deploy
+
+      - name: 7. Smoke checks
+        run: |
+          sleep 20
+          fail=0
+          check() { code=$(curl -s -o /dev/null -w '%{http_code}' "https://peshcompsci.org$1"); echo "$code $1"; [ "$code" = "$2" ] || fail=1; }
+          check / 200
+          check /practice 200
+          check /play 200
+          check /future 200
+          check /compete 200
+          check /api/club 200
+          check /api/board 200
+          check /api/play/board 200
+          check /api/lessons/progress 401
+          if [ "$fail" = 0 ]; then echo "Live and answering."; else echo "A check failed. Roll back: npx wrangler rollback"; exit 1; fi
+
+  lead:
+    if: inputs.make_lead && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Make the one recent sign-in lead
+        run: |
+          recent="deleted_at IS NULL AND last_seen >= datetime('now','-30 minutes')"
+          npx --yes wrangler@4 d1 execute "$DB" --remote --command \
+            "UPDATE users SET role = 'lead' WHERE id = (SELECT id FROM users WHERE $recent) AND (SELECT COUNT(*) FROM users WHERE $recent) = 1" \
+            | grep -E '"changes"' || true
+          echo "changes 1 = done; 0 = not exactly one sign-in in the last 30 minutes, nothing changed."
