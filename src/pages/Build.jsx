@@ -9,6 +9,7 @@ import { Clock, Lightbulb, Users, ListChecks, Code } from '@phosphor-icons/react
 import { api } from '../lib/api.js';
 import TeamPosts from '../components/TeamPosts.jsx';
 import BuildGallery from './BuildProjects.jsx';
+import ClubProject from './ClubProject.jsx';
 import { STARTERS } from '../lib/starters.js';
 import { Button, Card, Dialog, ErrorState, Field, HowItWorks, PageHeader, Pill, Section, SkeletonList, Stat } from '../ui';
 import './build.css';
@@ -52,6 +53,7 @@ export default function Build() {
       {cur && mine && <MyEntry cur={cur} entry={mine} d={d} reload={load} />}
 
       <BuildGallery />
+      <ClubProject />
 
       {cur && cur.entries.length > 0 && (
         <Section title="Entries this cycle">
