@@ -1,61 +1,82 @@
-import { Link, useParams } from 'react-router-dom';
-import { Pane, PageHead } from '../components/Pane.jsx';
-import { useReveal } from '../lib/ui.js';
+import { useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Clock } from '@phosphor-icons/react';
+import { api } from '../lib/api.js';
+import { useUser } from '../lib/useUser.js';
 import { starterBySlug } from '../lib/starters.js';
+import { ENTRY } from '../../shared/workspace.js';
+import { Button, Card, EmptyState, PageHeader, Pill, Section } from '../ui';
+import './build.css';
 
-/** One starter as a short README: steps, a first file, and where to get the code. */
+/** One starter as a guided project: the steps up front, then a workspace opened with the first file in it. */
 export default function Starter() {
   const { slug } = useParams();
   const s = starterBySlug(slug);
-  useReveal();
+  const { user, loading } = useUser();
+  const nav = useNavigate();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
   if (!s) {
-    return (
-      <div className="state-note">
-        <p>No such starter.</p>
-        <Link className="g uline" to="/build">back to build</Link>
-      </div>
-    );
+    return <div className="ui-page"><EmptyState action={<Button to="/build">Back to Build</Button>}>No such starter.</EmptyState></div>;
   }
   const links = [...(s.repo ? [s.repo] : []), ...(s.links ?? [])];
+
+  // Makes a workspace of the right kind and swaps the club's first file in for the generic one.
+  const open = async () => {
+    setBusy(true);
+    setError('');
+    try {
+      const { id } = await api.post('/workspaces', { kind: s.workspace, title: s.name });
+      const entry = ENTRY[s.workspace];
+      const files = [{ path: entry, content: s.file.code }];
+      await api.put(`/workspaces/${id}`, { files, deleted: s.workspace === 'python' ? ['helpers.py'] : [] });
+      nav(`/workspace/${id}`);
+    } catch (e) {
+      setError(e.message);
+      setBusy(false);
+    }
+  };
+
   return (
-    <>
-      <PageHead eyebrow={`build --start ${s.slug}`} title={<>Start a <em>{s.name.toLowerCase()}</em>.</>} lead={`${s.blurb} Takes ${s.time}.`} one />
-      <section className="sec">
-        <div className="wrap st-grid">
-          <Pane file="README.md" meta={s.time}>
-            <div className="pn-b">
-              <ol className="st-steps">
-                {s.steps.map((t) => <li key={t}>{t}</li>)}
-              </ol>
-              <p className="d">
-                This is the first step of a ship cycle. When you have something running, <Link className="u" to="/build">enter the current cycle</Link> and post a devlog.
-              </p>
-            </div>
-          </Pane>
-          <div style={{ display: 'grid', gap: 16, alignContent: 'start', minWidth: 0 }}>
-            {links.length > 0 && (
-              <Pane file="get-it" meta="opens in a new tab">
-                <div className="pn-b">
-                  {links.map((l) => (
-                    <p key={l.url}><a className="u" href={l.url} target="_blank" rel="noreferrer noopener">{l.label}</a></p>
-                  ))}
-                  <p className="d" style={{ fontSize: 12.5 }}>If GitHub is blocked on school wifi, use the <Link className="u" to="/gateway">gateway</Link> during meetings.</p>
-                </div>
-              </Pane>
-            )}
-            {s.file && (
-              <Pane file={s.file.name} meta="the club's starter">
-                <pre className="st-code"><code>{s.file.code}</code></pre>
-              </Pane>
-            )}
-            {!s.file && links.length === 0 && (
-              <Pane file="notes" meta="">
-                <div className="pn-b"><p className="d">Follow the steps. There is no starter code for this one.</p></div>
-              </Pane>
-            )}
-          </div>
+    <div className="ui-page bd">
+      <PageHeader title={s.name} subtitle={s.blurb} actions={<Pill icon={Clock}>{s.time.replace('about ', '')}</Pill>} />
+      <div className="bd-st">
+        <Section title="The steps">
+          <Card>
+            <ol className="bd-ststeps">{s.steps.map((t) => <li key={t}><span>{t}</span></li>)}</ol>
+          </Card>
+          <p className="ui-small" style={{ marginTop: 16 }}>
+            When you have something running, <Link to="/build" style={{ textDecoration: 'underline' }}>share it on Build</Link> and post a devlog if a cycle is open.
+          </p>
+        </Section>
+        <div className="bd-side">
+          {s.workspace && s.file && (
+            <Card>
+              <h2 className="ui-heading">Work on it here</h2>
+              <p className="ui-small" style={{ margin: '6px 0 12px' }}>Opens your own workspace with {s.file.name} already in it. It runs in the browser and saves to your account.</p>
+              {!loading && !user ? <Button variant="primary" to="/signin">Sign in to open it</Button> : <Button variant="primary" onClick={open} disabled={busy || loading}>{busy ? 'Opening' : 'Open in workspace'}</Button>}
+              {error && <p className="ui-field__e" role="alert">{error}</p>}
+            </Card>
+          )}
+          {links.length > 0 && (
+            <Card>
+              <h2 className="ui-heading">Get the code</h2>
+              <div style={{ display: 'grid', gap: 8, margin: '10px 0' }}>
+                {links.map((l) => <Button key={l.url} href={l.url} variant="secondary">{l.label}</Button>)}
+              </div>
+              <p className="ui-small">If GitHub is blocked on school wifi, use the <Link to="/gateway" style={{ textDecoration: 'underline' }}>gateway</Link> during meetings.</p>
+            </Card>
+          )}
+          {s.file && (
+            <Card>
+              <h2 className="ui-heading">{s.file.name}</h2>
+              <pre className="bd-code" tabIndex={0}><code>{s.file.code}</code></pre>
+            </Card>
+          )}
+          {!s.file && links.length === 0 && <Card><p className="ui-small">Follow the steps. There is no starter code for this one.</p></Card>}
         </div>
-      </section>
-    </>
+      </div>
+    </div>
   );
 }
