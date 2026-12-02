@@ -969,7 +969,6 @@ h1,h2,.display{text-wrap:balance}
 .hub{max-width:1200px;margin:0 auto;padding:28px 24px 56px}
 @media(max-width:640px){.hub{padding:20px 16px 40px}}
 .hub *{border-radius:0}
-.hub header .eyebrow::before{content:"$ ";color:var(--gold)}
 .hub h1.display{color:var(--text);text-transform:uppercase}
 .hub .border-b,.hub .border-t,.hub .border,.hub .border-l-2{border-color:var(--line2)}
 .hub a.underline,.hub .uline{text-underline-offset:3px}

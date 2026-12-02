@@ -271,3 +271,19 @@ Test on dev:
 4. HQ Settings, Club project: set the repo; Build lists its good first issues.
 
 Roll back: revert either PR. The new table stays, unused.
+
+## Wave 15: pre-launch gaps (2026-12-02)
+
+| PR | What |
+| --- | --- |
+| Meeting room | End room now ends it everywhere: the console becomes a "Meeting ended" summary with links to the recap and HQ Meetings, the projector and phones drop the timer and check-in word, and host controls are refused. A room closed from HQ or by the cron ends on the next connect. Kit plans keep their own kind (Game night, First meeting, Teach-in, CTF night and Hack sprint kickoff no longer show as their base template). Present on projector skips the permission prompt on one screen and recovers from a blocked popup. Play Live on phones: long Trace snippets scroll in their box, landscape puts the board beside the keyboard. |
+| Member gaps | Mentors see who they mentor on /me once an officer links their graduate entry to their account (HQ Alumni, "Link member account"; migration 033). The Compass uses the site's look with real radio buttons. A lost game says "Played", not "Done" (points unchanged). /showcase updates at once. The terminal "$ " before page eyebrows is gone. |
+| QA fixes | A full walk of Python from zero, every Play game, the HQ Members drawer, all seven Inbox kinds and the print views. Fixed: Play stats now load your saved results, so a new device does not show empty stats. |
+
+Test on dev:
+1. Open a room, End room: the console, /host/CODE/screen and a phone all read as ended.
+2. HQ Meetings: plan from the Game night kit; the plan and recap say Game night.
+3. HQ Alumni: link a graduate to a member email; that member's /me shows "You are mentoring".
+4. /compass, and a lost Keyword on /play saying "Played".
+
+Roll back: revert any one PR. The new column stays, unused.
