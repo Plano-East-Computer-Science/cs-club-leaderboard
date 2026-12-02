@@ -157,7 +157,7 @@ export default function Ctf() {
 
   return (
     <>
-      <PageHead
+      <PageHead term
         eyebrow="ls arena/ctf"
         title="Capture the flag."
         lead="Each puzzle hides a flag that looks like csclub{...}. Find it, submit it, climb the board."
@@ -175,7 +175,7 @@ export default function Ctf() {
             {d.categories.map((k) => <button key={k} type="button" aria-pressed={cat === k} onClick={() => setCat(k)}>{k} ({counts[k]})</button>)}
           </div>
           <div className="ctf-cols">
-            <Pane file="challenges" meta={`${shown.length} shown`}>
+            <Pane term file="challenges" meta={`${shown.length} shown`}>
               <ul className="ctf-list">
                 {shown.map((c) => (
                   <li key={c.id}>
@@ -188,13 +188,13 @@ export default function Ctf() {
                 {!shown.length && <li className="d">Nothing in this category yet.</li>}
               </ul>
             </Pane>
-            <Pane file={pick ?? 'pick one'} meta="the puzzle">
+            <Pane term file={pick ?? 'pick one'} meta="the puzzle">
               {pick ? <Challenge slug={pick} signedIn={d.signedIn} onSolved={load} /> : <div className="pn-b"><p className="d">Pick a challenge on the left.</p></div>}
             </Pane>
           </div>
 
           <div className="ctf-cols">
-            <Pane file="scoreboard" meta="solo, all time">
+            <Pane term file="scoreboard" meta="solo, all time">
               <div className="pn-b">
                 {board?.solo.length ? (
                   <ol className="ctf-sc">{board.solo.map((s) => <li key={s.place}><b>{s.name}</b><span>{s.score} pts</span><span className="d">{s.solves} solved</span></li>)}</ol>
@@ -207,7 +207,7 @@ export default function Ctf() {
                 )}
               </div>
             </Pane>
-            <Pane file="events" meta="from CTFtime">
+            <Pane term file="events" meta="from CTFtime">
               <div className="pn-b">
                 {d.events.length ? (
                   <ul className="ctf-ev">
@@ -224,7 +224,7 @@ export default function Ctf() {
           </div>
 
           {d.signedIn ? (
-            <Pane file="write a challenge" meta="officers review it"><Author onSent={load} /></Pane>
+            <Pane term file="write a challenge" meta="officers review it"><Author onSent={load} /></Pane>
           ) : (
             <p className="d"><Link className="uline g" to="/signin">Sign in</Link> to submit flags and write challenges.</p>
           )}

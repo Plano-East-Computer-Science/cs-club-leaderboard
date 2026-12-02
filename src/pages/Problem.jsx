@@ -8,6 +8,7 @@ import { api } from '../lib/api.js';
 import { warmUp } from '../lib/pyrunner.js';
 import { Spinner, ErrorNote } from '../components/bits.jsx';
 import CodeRunner from '../components/CodeRunner.jsx';
+import Hints from '../components/Hints.jsx';
 import Editorials from '../components/Editorials.jsx';
 import GhostRace from '../components/GhostRace.jsx';
 import { Body } from './Course.jsx';
@@ -60,9 +61,9 @@ export default function Problem() {
   return (
     <div className="pb-page">
       <header className="mb-6">
-        <Link to="/practice" className="eyebrow hover:underline">Back to the board</Link>
+        <Link to="/practice" className="text-sm hover:underline" style={{ color: 'var(--ink-faint)' }}>Back to the board</Link>
         <h1 className="display mt-2 text-[clamp(1.8rem,5vw,2.8rem)] leading-[1] font-extrabold">{p.title}</h1>
-        <p className="mono mt-2 text-xs" style={{ color: 'var(--ink-faint)' }}>
+        <p className="mt-2 text-sm" style={{ color: 'var(--ink-faint)' }}>
           Difficulty {p.difficulty} of 5{p.tags.length ? `, ${p.tags.join(', ')}` : ''}
         </p>
       </header>
@@ -78,6 +79,7 @@ export default function Problem() {
         </article>
         <section className="min-w-0" aria-label="Your solution">
           {(!solved || race) && <div className="mb-4"><GhostRace slug={slug} race={race} result={raceDone} refresh={raceDone ? 1 : 0} onStart={(ghost) => setRace({ ghost, start: Date.now() })} /></div>}
+          {!solved && <Hints slug={slug} count={p.hintCount} />}
           <CodeRunner id={`p-${p.slug}`} cases={p.cases} initial={p.starter} onResults={onResults} />
           {solved && (
             <p className="mt-4 text-sm" role="status" style={{ color: 'var(--up)' }}>

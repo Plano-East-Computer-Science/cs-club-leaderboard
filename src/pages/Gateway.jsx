@@ -194,7 +194,6 @@ export default function Gateway() {
   return (
     <div className="mx-auto max-w-2xl">
       <header className="mb-8">
-        <p className="eyebrow">Club gateway</p>
         <h1 className="display mt-2 text-[clamp(2.2rem,6vw,3.5rem)] leading-[0.95] font-extrabold">
           GitHub at school.
         </h1>

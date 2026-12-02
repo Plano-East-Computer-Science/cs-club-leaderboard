@@ -101,7 +101,9 @@ editorialsRouter.get('/problems/:slug/editorials', requireUser, async (c) => {
       .all()
   ).results;
   const mine = await db.prepare('SELECT id, user_id, body, code, status FROM editorials WHERE slug = ? AND user_id = ?').bind(slug, user.id).first();
-  return c.json({ locked: false, editorials: accepted.map((r) => shape(r, user.id)), mine: mine ? shape({ ...mine, name: user.name }, user.id) : null });
+  const official = (await db.prepare('SELECT editorial FROM problems WHERE slug = ?').bind(slug).first())?.editorial || null;
+  const solvers = (await solveTimes(db, slug)).filter((g) => g.userId !== user.id).length; // others, not you
+  return c.json({ locked: false, official, solvers, editorials: accepted.map((r) => shape(r, user.id)), mine: mine ? shape({ ...mine, name: user.name }, user.id) : null });
 });
 
 // Write or rewrite your own. An accepted editorial is final; a rejected one goes back to pending when edited.

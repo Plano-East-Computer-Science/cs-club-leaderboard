@@ -30,7 +30,6 @@ export default function Pathways() {
   return (
     <>
       <PageHead
-        eyebrow="ls pathways/"
         title="Pick a goal"
         lead="Each pathway is a short plan toward one goal, built from things the club already has: Arena rungs, competitions, ship cycles and good free sites. Follow one or two and your next step shows on Today."
         one
@@ -41,7 +40,7 @@ export default function Pathways() {
             const pr = mine?.progress[p.id];
             const on = mine?.following.includes(p.id);
             return (
-              <Pane key={p.id} file={`${p.id}.md`} meta={on ? 'following' : `${p.steps.length} steps`} delay={i}>
+              <Pane key={p.id} file={p.title} meta={on ? 'following' : `${p.steps.length} steps`} delay={i}>
                 <div className="pn-b">
                   <h2 className="pw-t"><Link to={`/pathways/${p.id}`}>{p.title}</Link></h2>
                   <p className="d">{p.about}</p>
@@ -102,7 +101,6 @@ export function Pathway() {
   return (
     <>
       <PageHead
-        eyebrow={`cat pathways/${p.id}.md`}
         title={p.title}
         lead={p.about}
         kv={

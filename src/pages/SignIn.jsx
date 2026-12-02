@@ -17,7 +17,6 @@ export default function SignIn() {
       {loading ? <Spinner /> : user ? (
         <>
           <header className="si-head">
-            <p className="eyebrow">Your account</p>
             <h1 className="si-title">Signed in</h1>
           </header>
           <Account user={user} refresh={refresh} signOut={signOut} />
@@ -52,7 +51,6 @@ function SignInFlow({ refresh }) {
       ) : (
         <>
           <header className="si-head">
-            <p className="eyebrow">Members</p>
             <h1 className="si-title">Sign in</h1>
             <p className="si-lede">New here? Same steps. Your account is made the first time you sign in.</p>
           </header>
@@ -236,7 +234,6 @@ function CheckEmail({ sent, onResent, onBack }) {
   return (
     <div className="si-check" aria-live="polite">
       <header className="si-head">
-        <p className="eyebrow">Step 2 of 2</p>
         <h1 className="si-title">Check your email</h1>
         <p className="si-lede">
           We sent a code to <b>{sent.email}</b>. It can take a minute. Look in spam if it is not there.

@@ -34,7 +34,6 @@ export default function About() {
     <>
       <PageHead
         one
-        eyebrow={settings.school_name || 'Plano East Senior High School'}
         title={<>{words.join(' ')}{words.length ? ' ' : ''}<em>{last}</em>.</>}
       />
       <section className="sec" style={{ border: 0, paddingBottom: 12 }}>
@@ -73,7 +72,7 @@ export default function About() {
                 </Pane>
               )}
               {rest.map((s) => (
-                <Pane key={s.h} file={slug(s.h)} meta="read me">
+                <Pane key={s.h} file={s.h} meta="read me">
                   <Paras section={s} />
                 </Pane>
               ))}

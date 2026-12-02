@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { api } from '../lib/api.js';
 import { Pane, PageHead } from '../components/Pane.jsx';
 import CodeRunner from '../components/CodeRunner.jsx';
+import Hints from '../components/Hints.jsx';
 import Editorials from '../components/Editorials.jsx';
 import { Body } from './Course.jsx';
 import { useReveal } from '../lib/ui.js';
@@ -67,19 +68,18 @@ export default function Daily() {
   return (
     <>
       <PageHead
-        eyebrow="daily"
         title="Today's problem"
         lead="Same problem for everyone, new one at midnight. A solve usually takes under five minutes."
       />
       <div className="wrap daily-grid">
         {!p ? (
-          <Pane file="daily.md" meta={d.date}>
+          <Pane file="Today" meta={d.date}>
             <div className="pn-b"><p>There is no daily problem yet. Check back once the problem bank has live problems.</p></div>
           </Pane>
         ) : (
           <>
             <div className="daily-main">
-              <Pane file={`${p.slug}.md`} meta={`${d.date}  level ${p.difficulty}`}>
+              <Pane file="The problem" meta={`${d.date}  level ${p.difficulty}`}>
                 <div className="pn-b">
                   <h2 className="daily-title">{p.title}</h2>
                   <div className="daily-body"><Body text={p.body} /></div>
@@ -90,16 +90,17 @@ export default function Daily() {
                   )}
                 </div>
               </Pane>
-              <Pane file="solution" meta="runs in your browser">
+              <Pane file="Your solution" meta="runs in your browser">
                 <div className="pn-b">
+                  {!done && <Hints slug={p.slug} count={p.hintCount} />}
                   <CodeRunner id="daily" cases={p.cases} initial={p.starter} onResults={onResults} playground={false} />
-                  {saveError && <p className="mono mt-2 text-xs" style={{ color: 'var(--down)' }} role="alert">{saveError}</p>}
+                  {saveError && <p className="mt-2 text-sm" style={{ color: 'var(--down)' }} role="alert">{saveError}</p>}
                 </div>
               </Pane>
             </div>
             <div className="daily-side">
               {done && (
-                <Pane file="share.txt" meta="paste it anywhere">
+                <Pane file="Share" meta="paste it anywhere">
                   <div className="pn-b">
                     <pre className="daily-share">{share}</pre>
                     <button type="button" className="btn" onClick={copy}>{copied ? 'Copied' : 'Copy result'}</button>
@@ -112,7 +113,7 @@ export default function Daily() {
                 </Pane>
               )}
               {done && d.mine && <Editorials slug={p.slug} refreshKey={1} />}
-              <Pane file="today.log" meta={d.date}>
+              <Pane file="Today so far" meta={d.date}>
                 <div className="pn-b">
                   <dl className="daily-kv">
                     <dt>solved today</dt>

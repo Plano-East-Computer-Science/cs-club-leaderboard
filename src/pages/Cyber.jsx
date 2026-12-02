@@ -38,8 +38,8 @@ export default function Cyber() {
 
   return (
     <>
-      <PageHead
-        eyebrow="cat committees/cyber.md"
+      <PageHead term
+        eyebrow="committees/cyber"
         title="Cybersecurity."
         lead={settings.cyber_intro || 'Capture the Flag, systems programming, and taking things apart to find out how they broke.'}
         kv={
@@ -56,10 +56,10 @@ export default function Cyber() {
               {secs.map((s, i) => {
                 const ul = bullets(s);
                 const onlyList = s.h && ul.length > 1 && s.blocks.length === 1;
-                if (!s.h) return <Pane key={i} file="overview.md" meta="committee/cyber" cls="wide"><Paras section={s} /></Pane>;
+                if (!s.h) return <Pane term key={i} file="overview.md" meta="committee/cyber" cls="wide"><Paras section={s} /></Pane>;
                 if (onlyList)
                   return (
-                    <Pane key={i} file={slug(s.h)} meta={`${ul.length} entries`} cls="wide">
+                    <Pane term key={i} file={slug(s.h)} meta={`${ul.length} entries`} cls="wide">
                       <ul className="gl">
                         {ul.map((t, k) => (
                           <li key={k}><b>{String(k + 1).padStart(2, '0')}</b><span>{t}</span></li>
@@ -68,7 +68,7 @@ export default function Cyber() {
                     </Pane>
                   );
                 return (
-                  <Pane key={i} file={slug(s.h)} meta="read me" cls={/rules|warn|law/i.test(s.h) ? 'warn' : 'gd'}>
+                  <Pane term key={i} file={slug(s.h)} meta="read me" cls={/rules|warn|law/i.test(s.h) ? 'warn' : 'gd'}>
                     <Paras section={s} />
                   </Pane>
                 );
@@ -76,14 +76,14 @@ export default function Cyber() {
             </div>
             <aside className="side" aria-label="Committee officers and cyber listings">
               {officers.length > 0 && (
-                <Pane file="who_runs_it" meta={`${officers.length} officer${officers.length === 1 ? '' : 's'}`}>
+                <Pane term file="who_runs_it" meta={`${officers.length} officer${officers.length === 1 ? '' : 's'}`}>
                   {officers.map((o) => (
                     <div key={o.id} className="of-row"><b>{o.name}</b><span>{o.role}</span></div>
                   ))}
                 </Pane>
               )}
               {opps.length > 0 && (
-                <Pane file="cyber_on_the_board" meta={`${opps.length} listings`} delay={1}>
+                <Pane term file="cyber_on_the_board" meta={`${opps.length} listings`} delay={1}>
                   <ul className="bd">
                     {opps.map((o) => (
                       <li key={o.id}>

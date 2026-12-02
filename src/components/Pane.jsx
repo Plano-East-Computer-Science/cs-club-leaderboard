@@ -1,9 +1,9 @@
 import { slug, paras, bullets } from '../lib/md.js';
 
-/** A titled terminal pane: `<b>file</b> ... meta` header over a body. */
-export function Pane({ file, meta, cls = '', delay, children, spot = true }) {
+/** A titled pane: label and meta over a body. `term` keeps the terminal look (CTF and Cyber only). */
+export function Pane({ file, meta, cls = '', delay, children, spot = true, term = false }) {
   return (
-    <section className={`pn ${spot ? 'sp' : ''} rv ${cls}`} style={delay ? { '--d': delay } : undefined}>
+    <section className={`pn ${spot ? 'sp' : ''} rv ${term ? 'term' : ''} ${cls}`} style={delay ? { '--d': delay } : undefined}>
       <div className="pane-h">
         <span><b>{file}</b></span>
         <span className="hide-xs">{meta}</span>
@@ -26,15 +26,15 @@ export function Paras({ section }) {
   );
 }
 
-/** Page header band: `$ eyebrow`, big title, optional lead and stat boxes. */
-export function PageHead({ eyebrow, title, lead, kv, one }) {
+/** Page header band: title, optional lead and stat boxes. An eyebrow and the `$` prompt only show with `term`. */
+export function PageHead({ eyebrow, title, lead, kv, one, term = false }) {
   return (
     <section className="phd">
       <div className="wrap">
         <div className="phd-in" style={one ? { gridTemplateColumns: '1fr' } : undefined}>
           <div>
-            <p className="eb"><span className="g">$</span>{eyebrow}</p>
-            <h1>{title}<span className="cursor" aria-hidden="true" /></h1>
+            {eyebrow && term && <p className="eb"><span className="g">$</span>{eyebrow}</p>}
+            <h1>{title}{term && <span className="cursor" aria-hidden="true" />}</h1>
             {lead && <p className="lead">{lead}</p>}
           </div>
           {kv}

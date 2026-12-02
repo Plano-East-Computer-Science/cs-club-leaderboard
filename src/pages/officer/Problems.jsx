@@ -14,7 +14,7 @@ import { parseStarter } from '../../../shared/starter.js';
 const BAD = '#c42e2e';
 const EMPTY = {
   slug: '', title: '', body: '', difficulty: 1, tags: '', starter: '', cases: [{ stdin: '', stdout: '' }],
-  solution: '', source_url: '', status: 'draft',
+  solution: '', source_url: '', status: 'draft', hints: '', editorial: '',
 };
 
 // Changes to either invalidate a passed check.
@@ -241,6 +241,16 @@ function Editor({ start, onDone }) {
           Add case
         </button>
       </fieldset>
+
+      <label className="grid gap-1">
+        <span className="eyebrow">Hints for students (up to three, one per line, easiest nudge first)</span>
+        <textarea className="field" rows={3} value={f.hints} onChange={(e) => set('hints', e.target.value)} />
+      </label>
+
+      <label className="grid gap-1">
+        <span className="eyebrow">Official editorial (optional, shown to members after they solve it)</span>
+        <textarea className="field" rows={5} value={f.editorial} onChange={(e) => set('editorial', e.target.value)} />
+      </label>
 
       <div>
         <p className="eyebrow mb-1">Reference solution (never shown to students)</p>
