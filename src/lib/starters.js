@@ -22,6 +22,7 @@ export const STARTERS = [
   },
   {
     slug: 'personal-site',
+    workspace: 'web',
     name: 'Personal site',
     blurb: 'A one-page site about you, live on the internet for free.',
     time: 'about 1 hour',
@@ -92,6 +93,7 @@ df.groupby("column").size().sort_values(ascending=False).head(10).plot(kind="bar
   },
   {
     slug: 'text-adventure',
+    workspace: 'python',
     name: 'Text adventure',
     blurb: 'A small story game that runs in the terminal, three rooms to start.',
     time: 'about 1 hour',

@@ -31,7 +31,7 @@ projectsRouter.get('/projects', async (c) => {
   const rows = (
     await c.env.DB
       .prepare(
-        `SELECT p.id, p.title, p.description, p.track, p.repo_url, p.demo_url, p.created_at,
+        `SELECT p.id, p.title, p.description, p.track, p.repo_url, p.demo_url, p.screenshot_url, p.writeup, p.created_at,
                 u.id AS user_id, u.name AS author, u.show_full_name AS full
          FROM projects p JOIN users u ON u.id = p.user_id
          WHERE p.hidden = 0 AND u.deleted_at IS NULL ORDER BY p.created_at DESC LIMIT 100`
@@ -48,20 +48,44 @@ projectsRouter.post('/projects', requireUser, async (c) => {
   const track = String(body?.track ?? '').trim().slice(0, 20);
   const repo = httpsOrEmpty(body?.repo_url);
   const demo = httpsOrEmpty(body?.demo_url);
+  const shot = httpsOrEmpty(body?.screenshot_url);
+  const writeup = String(body?.writeup ?? '').trim().slice(0, 1200);
 
   if (title.length < 3) return c.json({ error: 'Give the project a title.' }, 400);
-  if (repo === null || demo === null) return c.json({ error: 'Links must start with https://' }, 400);
+  if (repo === null || demo === null || shot === null) return c.json({ error: 'Links must start with https://' }, 400);
 
   const user = c.get('user');
   const count = await c.env.DB.prepare('SELECT COUNT(*) AS n FROM projects WHERE user_id = ?').bind(user.id).first();
   if (count.n >= 25) return c.json({ error: 'That is plenty of projects for now.' }, 400);
 
   const res = await c.env.DB
-    .prepare('INSERT INTO projects (user_id, title, description, track, repo_url, demo_url) VALUES (?, ?, ?, ?, ?, ?)')
-    .bind(user.id, title, description, track, repo, demo)
+    .prepare('INSERT INTO projects (user_id, title, description, track, repo_url, demo_url, screenshot_url, writeup) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+    .bind(user.id, title, description, track, repo, demo, shot, writeup)
     .run();
   await syncQuests(c.env.DB, user.id); // A4: posting can finish a quest
   return c.json({ id: res.meta.last_row_id });
+});
+
+/** The owner fills in the ship checklist later: only the fields sent change. */
+projectsRouter.patch('/projects/:id', requireUser, async (c) => {
+  const body = await c.req.json().catch(() => ({}));
+  const id = Number(c.req.param('id'));
+  const row = await c.env.DB.prepare('SELECT * FROM projects WHERE id = ? AND user_id = ?').bind(id, c.get('user').id).first();
+  if (!row) return c.json({ error: 'No such project.' }, 404);
+  const has = (k) => body?.[k] !== undefined;
+  const repo = has('repo_url') ? httpsOrEmpty(body.repo_url) : row.repo_url;
+  const demo = has('demo_url') ? httpsOrEmpty(body.demo_url) : row.demo_url;
+  const shot = has('screenshot_url') ? httpsOrEmpty(body.screenshot_url) : row.screenshot_url;
+  if (repo === null || demo === null || shot === null) return c.json({ error: 'Links must start with https://' }, 400);
+  const title = has('title') ? String(body.title).trim().slice(0, 80) : row.title;
+  if (title.length < 3) return c.json({ error: 'Give the project a title.' }, 400);
+  const description = has('description') ? String(body.description).trim().slice(0, 600) : row.description;
+  const writeup = has('writeup') ? String(body.writeup).trim().slice(0, 1200) : row.writeup;
+  await c.env.DB
+    .prepare('UPDATE projects SET title = ?, description = ?, repo_url = ?, demo_url = ?, screenshot_url = ?, writeup = ? WHERE id = ?')
+    .bind(title, description, repo, demo, shot, writeup, id)
+    .run();
+  return c.json({ ok: true });
 });
 
 projectsRouter.delete('/projects/:id', requireUser, async (c) => {
