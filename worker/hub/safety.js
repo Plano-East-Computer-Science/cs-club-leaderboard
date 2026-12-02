@@ -150,6 +150,7 @@ export async function exportFor(db, user) {
     meetings_attended: await rows(db, 'SELECT code, joined_at FROM room_checkins WHERE user_id = ?', id),
     projects: await rows(db, 'SELECT title, description, track, repo_url, demo_url, hidden, created_at FROM projects WHERE user_id = ?', id),
     artifacts: await rows(db, 'SELECT room_code, kind, url, line, result, kudos, shown, created_at FROM artifacts WHERE user_id = ?', id),
+    exit_tickets: await rows(db, 'SELECT room_code, question, answer, created_at FROM exit_tickets WHERE user_id = ?', id),
     ideas: await rows(db, 'SELECT kind, body, status, created_at FROM ideas WHERE user_id = ?', id),
     idea_votes: await rows(db, 'SELECT idea_id FROM idea_votes WHERE user_id = ?', id),
     speaker_questions: await rows(db, 'SELECT plan_id, text, hidden, created_at FROM early_questions WHERE user_id = ?', id),
@@ -252,7 +253,7 @@ export async function purgeUser(db, id) {
     'daily_results', 'data_submissions', 'rung_progress', 'board_placement', 'duel_results', 'cf_solves', 'cf_challenges', 'record_codes', 'artifacts', 'workspaces', 'ctf_solves', 'contest_attempts',
     'problem_solves', 'editorials', 'ghost_races', 'reviews', 'review_requests', 'portfolio_public', 'portfolio_signoffs',
     'officer_applications', 'paper_notes', 'science_projects', 'alumni_questions', 'pathway_follows', 'pathway_ticks', 'quant_entries',
-    'early_question_marks', 'early_questions', 'future_tracker',
+    'early_question_marks', 'early_questions', 'future_tracker', 'exit_tickets',
   ]) {
     mine(`DELETE FROM ${t} WHERE user_id = ?`, id); // t is from the fixed list above, never input
   }

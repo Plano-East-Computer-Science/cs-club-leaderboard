@@ -95,6 +95,33 @@ function PlanRow({ p, today, onChanged }) {
   );
 }
 
+/** Launch B1: a held meeting's exit ticket answers, loaded when opened. */
+function Tickets({ code, n }) {
+  const [list, setList] = useState(null);
+  const [error, setError] = useState('');
+  const load = (e) => {
+    if (!e.currentTarget.open || list) return;
+    api.get(`/admin/hub/meetings/${code}/tickets`).then((d) => setList(d.tickets)).catch((err) => setError(err.message));
+  };
+  return (
+    <details className="hq-tickets" onToggle={load}>
+      <summary>Exit ticket: {n} answer{n === 1 ? '' : 's'}</summary>
+      {error && <p role="alert">{error}</p>}
+      {!list && !error && <p className="hq-sub">Loading</p>}
+      {list && (
+        <>
+          <p className="hq-sub">{[...new Set(list.map((t) => t.question))].join(' / ')}</p>
+          <ul>
+            {list.map((t, i) => (
+              <li key={i}><b>{t.name}</b> {t.answer}</li>
+            ))}
+          </ul>
+        </>
+      )}
+    </details>
+  );
+}
+
 function RoomRow({ r, onChanged }) {
   const [closing, setClosing] = useState(false);
   const open = !r.closed_at;
@@ -112,6 +139,7 @@ function RoomRow({ r, onChanged }) {
           {!open && <span><span className="hq-num">{r.paid}</span> points paid</span>}
         </p>
         {r.takeaways && <p className="hq-meet__take ui-clamp2">Takeaways: {r.takeaways}</p>}
+        {r.tickets > 0 && <Tickets code={r.code} n={r.tickets} />}
       </div>
       <div className="hq-row-actions">
         {open ? (

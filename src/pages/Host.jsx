@@ -6,6 +6,9 @@
  *                       projector display; it follows the console). Wave 6: its own read-only
  *                       `screen` socket, so it never receives notes, the Zoom link or names.
  *   /host/:code/mod     Wave 6: the question moderator on an officer's phone
+ *
+ * Launch B1: the console presents on the projector monitor in one click, shows a
+ * live thumbnail of it, and takes keyboard shortcuts (live/Presenter.jsx).
  */
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
@@ -21,6 +24,7 @@ import Projector from './live/Projector.jsx';
 import { SpeakerConsole, ModView } from './live/Speaker.jsx';
 import { TeachConsole } from './live/Teach.jsx';
 import Stuck from './live/Stuck.jsx';
+import { PresenterPanel, TicketConsole, usePresent, usePresenterKeys } from './live/Presenter.jsx';
 
 const GOOD = '#2f8f5b';
 
@@ -97,7 +101,12 @@ function Screen({ code }) {
   const tok = useCheckin(code);
   if (refused) return <Refused code={code} />;
   if (!state) return <Spinner label="Connecting" />;
-  return <Projector state={state} code={code} skew={skew} tok={tok} />;
+  // Double-click goes full screen, for when the one-click present could not.
+  return (
+    <div onDoubleClick={() => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())?.catch?.(() => {})}>
+      <Projector state={state} code={code} skew={skew} tok={tok} />
+    </div>
+  );
 }
 
 /** The moderator view on an officer's phone: an officer socket, questions only. */
@@ -468,6 +477,12 @@ function CurrentBlock({ state, send, skew, code }) {
         <p className="mono g mt-2">{state.exits} of {state.here} here have done one thing.</p>
       </section>
     );
+    body = (
+      <>
+        {body}
+        <TicketConsole ticket={state.ticket} send={send} />
+      </>
+    );
   }
 
   return (
@@ -524,6 +539,8 @@ function Console({ code }) {
   const [editing, setEditing] = useState(false);
   const [closed, setClosed] = useState('');
   const [ending, setEnding] = useState(false);
+  const [present, presentHint] = usePresent(code);
+  usePresenterKeys(state, send);
   if (refused) return <Refused code={code} />;
   if (!state) return <Spinner label="Connecting" />;
   const dropin = state.session.kind === 'dropin';
@@ -543,7 +560,7 @@ function Console({ code }) {
           <span className="mono m text-xs">{state.exits} did something</span>
         </div>
         <div className="ses-head-btns">
-          <a className="btn btn-primary" href={`/host/${code}/screen`} target="_blank" rel="noreferrer">Open projector</a>
+          <button type="button" className="btn btn-primary" onClick={present}>Present on projector</button>
           <button className="btn btn-danger" onClick={() => setEnding(true)} disabled={state.ended || ending} aria-expanded={ending}>
             {state.ended ? 'Room ended' : 'End room'}
           </button>
@@ -569,6 +586,7 @@ function Console({ code }) {
       )}
 
       {closed && <p role="status" className="mono g text-sm">{closed}</p>}
+      {presentHint && <p role="status" className="pr-hint">{presentHint}</p>}
 
       <div className="ses-cols">
         <div className="grid content-start gap-5">
@@ -589,6 +607,7 @@ function Console({ code }) {
           {!dropin && <CurrentBlock state={state} send={send} skew={skew} code={code} />}
         </div>
         <div className="grid content-start gap-5">
+          <PresenterPanel code={code} state={state} send={send} />
           <HelpConsole help={state.help} helped={state.helped} send={send} />
           {!dropin && <Pace state={state} send={send} />}
           {!dropin && blockOf(state)?.type !== 'lab' && <PairPanel pairs={state.pairs} send={send} />}

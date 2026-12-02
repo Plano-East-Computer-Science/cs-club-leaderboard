@@ -122,6 +122,11 @@ a.hq-kind:hover{background:var(--s2);color:var(--t1)}
 .hq-meet__m{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:4px;font-size:13px;color:var(--t2)}
 .hq-meet__m .hq-num{color:var(--t1)}
 .hq-meet__take{margin-top:6px;font-size:13px;color:var(--t3)}
+/* Launch B1: a held meeting's exit ticket answers */
+.hq-tickets{margin-top:6px;font-size:13px;color:var(--t2)}
+.hq-tickets summary{cursor:pointer;color:var(--t3)}
+.hq-tickets ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:4px}
+.hq-tickets b{margin-right:6px;color:var(--t1)}
 .hq-meet .hq-confirm{grid-column:2/-1;margin-top:0}
 .hq-sec-t{font:600 13px var(--sans);color:var(--t3);margin:28px 0 10px}
 .hq-sec-t:first-child{margin-top:0}

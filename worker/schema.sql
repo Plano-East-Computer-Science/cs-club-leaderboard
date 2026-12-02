@@ -1061,3 +1061,17 @@ CREATE TABLE IF NOT EXISTS future_tracker (
   updated_at TEXT    NOT NULL DEFAULT (datetime('now')),
   PRIMARY KEY (user_id, id)
 );
+
+/* ======================== Launch B1: exit tickets ======================== */
+-- One short question an officer sets on the close block ("What should we do
+-- more of?") and each member's answer, per meeting. Officers read them on the
+-- console and in HQ Meetings; the projector only ever gets a count. Written by
+-- worker/hub/room-do.js, read by worker/hub/hq.js. Migration 017.
+CREATE TABLE IF NOT EXISTS exit_tickets (
+  room_code  TEXT    NOT NULL REFERENCES rooms(code) ON DELETE CASCADE,
+  user_id    INTEGER NOT NULL REFERENCES users(id)  ON DELETE CASCADE,
+  question   TEXT    NOT NULL,
+  answer     TEXT    NOT NULL,
+  created_at TEXT    NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (room_code, user_id)
+);

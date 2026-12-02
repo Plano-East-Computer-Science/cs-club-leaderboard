@@ -18,6 +18,8 @@ import { publicName } from './names.js';
 import { TEMPLATES, lengthOf } from '../../shared/session-templates.js';
 import { sqlTime } from '../../shared/points.js';
 import { getPlan } from './planner.js';
+import { meetingStart } from '../../shared/live.js';
+import { chicagoDate } from '../../shared/daily.js';
 import { closeRoomGateway, openRoomGateway, roomGateway, setRoomGateway } from './gateway.js';
 
 export const roomsRouter = new Hono();
@@ -372,8 +374,11 @@ roomsRouter.get('/rooms/:code/ws', async (c) => {
   headers.set('x-template', room.template || 'build');
   headers.set('x-minutes', String(room.minutes ?? '')); // V3-A: which length of the template
   // G1: a planned session's blocks (already validated when saved) are the room's run-of-show.
-  const planned = await c.env.DB.prepare('SELECT blocks FROM planned_sessions WHERE room_code = ?').bind(code).first();
+  const planned = await c.env.DB.prepare('SELECT blocks, date FROM planned_sessions WHERE room_code = ?').bind(code).first();
   if (planned) headers.set('x-blocks', encodeURIComponent(planned.blocks)); // ASCII-safe for a header
+  // Launch B1: the lobby counts down to the plan's date (or today) at the club's meeting time.
+  const time = await c.env.DB.prepare(`SELECT value FROM settings WHERE key = 'meeting_time'`).first();
+  headers.set('x-starts', String(meetingStart(planned?.date ?? chicagoDate(), time?.value)));
   const stub = c.env.ROOMS.get(c.env.ROOMS.idFromName(code));
   return stub.fetch(new Request(c.req.raw, { headers }));
 });
