@@ -14,6 +14,7 @@ import About from './pages/About.jsx';
 import Learn from './pages/Learn.jsx';
 import Course from './pages/Course.jsx';
 import Arena from './pages/Arena.jsx';
+import MockUsaco from './pages/MockUsaco.jsx';
 import Workspace from './pages/Workspace.jsx';
 import Reviews from './pages/Reviews.jsx';
 import Ctf from './pages/Ctf.jsx';
@@ -179,6 +180,7 @@ function Shell() {
           <Route path="/play/:game" element={<Suspense fallback={null}><PlayGame /></Suspense>} />
           {/* Wave 4 doors. Practice and Compete wrap the existing pages until Wave 7 rebuilds them. */}
           <Route path="/practice" element={<Arena />} />
+          <Route path="/practice/mock" element={<MockUsaco />} />
           <Route element={<CompeteLayout />}>
             <Route path="/compete" element={<Leaderboard />} />
             <Route path="/competitions" element={<Competitions />} />

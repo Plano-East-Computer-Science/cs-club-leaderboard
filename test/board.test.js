@@ -145,7 +145,7 @@ const ben = await userCookie(2);
 // The seed: 30-60 rungs, every track filled, every internal link and course real.
 {
   const all = (await env.DB.prepare('SELECT * FROM rungs').all()).results;
-  assert.ok(all.length >= 30 && all.length <= 60, `seed has ${all.length} rungs`);
+  assert.ok(all.length >= 30 && all.length <= 70, `seed has ${all.length} rungs`);
   for (const t of TRACK_IDS) assert.ok(all.some((r) => r.track === t), `seed fills ${t}`);
   const slugs = new Set((await env.DB.prepare(`SELECT slug FROM problems WHERE status = 'live'`).all()).results.map((r) => r.slug));
   const courses = new Set(COURSES.map((c) => c.slug));

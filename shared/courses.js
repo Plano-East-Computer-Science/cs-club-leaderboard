@@ -17,6 +17,7 @@
 import dataCourses from './courses/data.js';
 import llmCourses from './courses/llm.js';
 import labCourses from './courses/labs.js';
+import zeroCourses from './courses/zero.js';
 
 export const TRACKS = [
   { id: 'cp', name: 'Competitive programming', blurb: 'USACO, UIL, BOT. Contest-style problems you solve and check right here.' },
@@ -29,6 +30,7 @@ export const TRACKS = [
 ];
 
 export const COURSES = [
+  ...zeroCourses,
   /* ------------------------------------------------------------------ */
   {
     slug: 'python-contests',
