@@ -1061,3 +1061,13 @@ CREATE TABLE IF NOT EXISTS future_tracker (
   updated_at TEXT    NOT NULL DEFAULT (datetime('now')),
   PRIMARY KEY (user_id, id)
 );
+
+/* ============================ Play state sync (launch B2) ============================ */
+CREATE TABLE IF NOT EXISTS play_states (
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  game    TEXT    NOT NULL,
+  date    TEXT    NOT NULL,
+  state   TEXT    NOT NULL,   -- the game's own JSON
+  at      INTEGER NOT NULL,   -- browser clock in ms; the latest write wins
+  PRIMARY KEY (user_id, game, date)
+);

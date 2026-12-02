@@ -5,12 +5,12 @@
  */
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, Question, ArrowsClockwise, CaretRight, Check } from '@phosphor-icons/react';
+import { ArrowLeft, Question, ArrowsClockwise, CaretRight, Check, ChartBar } from '@phosphor-icons/react';
 import { Button, Dialog, EmptyState, SkeletonList, useSession } from '../../ui/index.js';
 import { chicagoDate, gameBySlug } from '../../../shared/next/play/core.js';
 import { getResult, hasState, readLocal, recordResult, sync, useResults, writeLocal } from './store.js';
 import { playToday } from './today.js';
-import { Grid, Result, shareLink } from './kit.jsx';
+import { Grid, PlayCtx, Result, shareLink } from './kit.jsx';
 import './play.css';
 
 const GAME = {
@@ -73,7 +73,8 @@ function SavedResult({ meta, result, footer }) {
 export default function GamePage() {
   const { game } = useParams();
   const meta = gameBySlug(game);
-  const { user } = useSession();
+  const { user, loading } = useSession();
+  const [synced, setSynced] = useState(false); // signed-in players wait for sync so a game started elsewhere is picked up
   const results = useResults();
   const [date] = useState(chicagoDate);
   const [mode, setMode] = useState('daily');
@@ -81,8 +82,10 @@ export default function GamePage() {
   const [how, setHow] = useState(() => Boolean(meta) && !seen(game));
 
   useEffect(() => {
-    if (user) sync();
-  }, [user]);
+    if (loading) return;
+    if (user) sync().finally(() => setSynced(true));
+    else setSynced(true);
+  }, [user, loading]);
   useEffect(() => {
     setMode('daily');
     setHow(Boolean(meta) && !seen(game));
@@ -124,6 +127,7 @@ export default function GamePage() {
         <Button to="/play" icon={Check}>All done today</Button>
       ) : null}
       <Button variant="ghost" icon={ArrowsClockwise} onClick={practice}>{daily ? 'Practice round' : 'New round'}</Button>
+      <Button to={`/play/stats?game=${game}`} variant="ghost" icon={ChartBar}>Your stats</Button>
     </>
   );
 
@@ -135,7 +139,7 @@ export default function GamePage() {
         </Link>
         <div className="pl-bar__t">
           <h1>{meta.name}</h1>
-          <p>{daily ? longDate(date) : 'Practice round, not saved'}</p>
+          <p>{daily ? longDate(date) : 'Practice round'}</p>
         </div>
         <button type="button" className="pl-bar__help" onClick={() => setHow(true)} aria-label={`How to play ${meta.name}`}>
           <Question size={22} aria-hidden="true" />
@@ -147,13 +151,19 @@ export default function GamePage() {
         <button type="button" aria-pressed={!daily} onClick={() => (daily ? practice() : null)}>Practice</button>
       </div>
 
+      {!daily && <p className="pl-practice">Practice rounds are not saved and do not count toward your streak or stats.</p>}
+
+      <PlayCtx.Provider value={{ name: meta.name, date, daily }}>
       <Suspense fallback={<SkeletonList rows={3} label="Loading the game" />}>
-        {daily && saved && !hasState(game, date) ? (
+        {!synced ? (
+          <SkeletonList rows={3} label="Loading the game" />
+        ) : daily && saved && !hasState(game, date) ? (
           <SavedResult meta={meta} result={saved} footer={footer} />
         ) : (
           <Game key={daily ? `d:${date}` : `p:${seed}`} daily={daily} date={date} seed={daily ? date : seed} finish={finish} footer={footer} />
         )}
       </Suspense>
+      </PlayCtx.Provider>
 
       <Dialog open={how} onOpenChange={closeHow} title={`How to play ${meta.name}`} className="pl-how">
         {HOW[game].map((p) => <p key={p}>{p}</p>)}

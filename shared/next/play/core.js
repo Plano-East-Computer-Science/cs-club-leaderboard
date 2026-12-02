@@ -24,7 +24,11 @@ export const gameBySlug = (slug) => GAMES.find((g) => g.slug === slug) ?? null;
 
 const ANCHOR = '2026-01-01';
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
-export const isDate = (s) => typeof s === 'string' && DATE.test(s) && !Number.isNaN(Date.parse(`${s}T12:00:00Z`));
+export const isDate = (s) => {
+  if (typeof s !== 'string' || !DATE.test(s)) return false;
+  const t = Date.parse(`${s}T12:00:00Z`);
+  return !Number.isNaN(t) && new Date(t).toISOString().slice(0, 10) === s; // round-trip: V8 accepts Feb 30
+};
 
 /** Whole days from the anchor to `date` (negative before it). */
 export const dayNumber = (date) => Math.round((Date.parse(`${date}T12:00:00Z`) - Date.parse(`${ANCHOR}T12:00:00Z`)) / 86_400_000);
@@ -178,3 +182,53 @@ export function bitTargets(seed) {
 }
 
 export const SQUARE = { hit: '🟩', near: '🟨', miss: '⬛', bad: '🟥', blue: '🟦', purple: '🟪' };
+
+/* ---------------------------- backfill and stats ---------------------------- */
+
+/** The first puzzle date: nothing before this ever existed, so nothing before it is saved. */
+export const FIRST_DAY = ANCHOR;
+
+/** Backfill accepts any past or present date back to the first puzzle, never the future. */
+export const backfillOpen = (date, today = chicagoDate()) => isDate(date) && date >= FIRST_DAY && date <= today;
+
+/** Longest run of consecutive days in `dates`. */
+export function bestStreakOf(dates) {
+  const days = [...new Set(dates)].sort();
+  let best = 0;
+  let run = 0;
+  days.forEach((d, i) => {
+    run = i && addDays(days[i - 1], 1) === d ? run + 1 : 1;
+    best = Math.max(best, run);
+  });
+  return best;
+}
+
+/**
+ * What a player's own history for one game says. `won` is read back from the
+ * saved score (Keyword and Buckets only have a win/lose ending; the lowest
+ * winning score is above the highest losing one). `dist` is a labelled
+ * histogram when the game has a natural one, `best` a headline record.
+ */
+export function gameStats(slug, rows, today = chicagoDate()) {
+  const mine = rows.filter((r) => r.game === slug || r.game === undefined);
+  const dates = mine.map((r) => r.date);
+  const out = { played: mine.length, wins: null, current: streakOf(dates, today), best: bestStreakOf(dates), dist: null, record: null };
+  const scores = mine.map((r) => r.score);
+  if (slug === 'keyword') {
+    const won = mine.filter((r) => r.score >= 50);
+    out.wins = won.length;
+    out.dist = { labels: ['1', '2', '3', '4', '5', '6', 'X'], counts: [1, 2, 3, 4, 5, 6].map((n) => won.filter((r) => r.guesses === n).length).concat(mine.length - won.length) };
+  } else if (slug === 'buckets') {
+    out.wins = mine.filter((r) => r.score >= 40).length;
+  } else if (slug === 'trace') {
+    out.dist = { labels: ['0', '1', '2', '3', '4', '5'], counts: [0, 1, 2, 3, 4, 5].map((n) => mine.filter((r) => r.score === n * 20).length) };
+  } else if (slug === 'squash') {
+    out.record = scores.length ? { label: 'Best score', value: `${Math.max(...scores)}` } : null;
+  } else if (slug === 'order-up') {
+    out.record = scores.length ? { label: 'Most right in a minute', value: `${Math.max(...scores) / 4}` } : null;
+  } else if (slug === 'bits') {
+    const t = mine.map((r) => r.ms).filter((x) => x != null);
+    out.record = t.length ? { label: 'Best time', ms: Math.min(...t) } : null;
+  }
+  return out;
+}
