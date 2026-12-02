@@ -14,6 +14,7 @@ import App from './App.jsx';
 import './index.css';
 import './ui/ui.css';
 import './pages/v2.css';
+import './pages/plain.css';
 
 // Production only: a worker in `vite dev` or `wrangler dev` would serve stale files.
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {

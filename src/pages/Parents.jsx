@@ -12,7 +12,6 @@ export default function Parents() {
   return (
     <div className="legal mx-auto max-w-2xl">
       <header className="mb-8">
-        <p className="eyebrow">For parents and the sponsor</p>
         <h1 className="display mt-2 text-[clamp(2rem,6vw,3rem)] leading-[0.95] font-extrabold">About this site</h1>
         <p className="mt-3 text-sm" style={{ color: 'var(--ink-soft)' }}>
           The {settings.club_name || 'Computer Science Club'} at {school} is run by students with a teacher sponsor. This

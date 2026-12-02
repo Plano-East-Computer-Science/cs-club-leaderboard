@@ -9,6 +9,7 @@
  */
 import { Hono } from 'hono';
 import { parseStarter } from '../../shared/starter.js';
+import { parseHints, splitHints, MAX_HINTS, MAX_HINT_LEN, HINT_SEP } from '../../shared/hints.js';
 
 export const problemsRouter = new Hono();
 export const problemsAdminRouter = new Hono();
@@ -29,13 +30,14 @@ const splitTags = (s) => String(s || '').split(',').map((t) => t.trim()).filter(
  * `starters` carries both languages, however the row stores them (V3-B).
  */
 export function publicProblem(row) {
-  const { solution, ...rest } = row; // eslint-disable-line no-unused-vars
+  // hints are served one at a time and the official editorial only after a solve, so neither ships here.
+  const { solution, hints, editorial, ...rest } = row; // eslint-disable-line no-unused-vars
   let cases = [];
   try {
     cases = JSON.parse(row.cases || '[]');
   } catch { /* a broken row shows no tests rather than a 500 */ }
   const starters = parseStarter(row.starter);
-  return { ...rest, tags: splitTags(row.tags), cases, starter: starters.python, starters };
+  return { ...rest, tags: splitTags(row.tags), cases, starter: starters.python, starters, hintCount: parseHints(hints).length };
 }
 
 /**
@@ -88,8 +90,14 @@ export function validateProblem(input, { partial = false } = {}) {
   // A live problem has to be playable and checkable.
   if (status === 'live' && (!cases.length || !solution.trim())) return { error: 'A live problem needs at least one case and a solution.' };
 
+  const hintList = splitHints(str(b.hints));
+  if (hintList.length > MAX_HINTS || hintList.some((h) => h.length > MAX_HINT_LEN)) return { error: `Give at most three hints, each up to ${MAX_HINT_LEN} characters, one per line.` };
+  const hints = hintList.length ? hintList.join(HINT_SEP) : null;
+  const editorial = str(b.editorial).trim().slice(0, MAX_TEXT + 1);
+  if (editorial.length > MAX_TEXT) return { error: 'The official editorial is limited to 20,000 characters.' };
+
   const tags = [...new Set(splitTags(b.tags).map((t) => t.toLowerCase().slice(0, 30)))].join(',');
-  return { value: { slug, title, body, difficulty, tags, starter, cases: JSON.stringify(cases), solution, source_url, status } };
+  return { value: { slug, title, body, difficulty, tags, starter, cases: JSON.stringify(cases), solution, source_url, status, hints, editorial: editorial || null } };
 }
 
 const LIST_COLS = 'id, slug, title, difficulty, tags, source_url, status, updated_at';
@@ -130,6 +138,14 @@ problemsRouter.get('/problems/:slug', async (c) => {
   return c.json(publicProblem(row));
 });
 
+// Hint n of a problem. Hints are free to read, so no sign-in; the page opens them one rung at a time.
+problemsRouter.get('/problems/:slug/hints/:n', async (c) => {
+  const row = await c.env.DB.prepare(`SELECT hints FROM problems WHERE slug = ? AND status = 'live'`).bind(c.req.param('slug')).first();
+  const hint = row ? parseHints(row.hints)[Number(c.req.param('n')) - 1] : null;
+  if (!hint) return c.json({ error: 'No such hint.' }, 404);
+  return c.json({ hint });
+});
+
 /* -------------------------------- officers -------------------------------- */
 
 const idOf = (c) => Number(c.req.param('id'));
@@ -150,7 +166,7 @@ problemsAdminRouter.get('/problems/:id', async (c) => {
   const row = await c.env.DB.prepare('SELECT * FROM problems WHERE id = ?').bind(idOf(c)).first();
   if (!row) return c.json({ error: 'No such problem.' }, 404);
   // Raw starter, so the editor saves it back the way it found it (plain or JSON).
-  return c.json({ ...publicProblem(row), starter: row.starter, solution: row.solution });
+  return c.json({ ...publicProblem(row), starter: row.starter, solution: row.solution, hints: row.hints || '', editorial: row.editorial || '' });
 });
 
 problemsAdminRouter.post('/problems', async (c) => {
@@ -163,10 +179,10 @@ problemsAdminRouter.post('/problems', async (c) => {
   const by = c.get('officer')?.name ?? 'officer';
   const res = await db
     .prepare(
-      `INSERT INTO problems (slug, title, body, difficulty, tags, starter, cases, solution, source_url, status, created_by)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      `INSERT INTO problems (slug, title, body, difficulty, tags, starter, cases, solution, source_url, status, created_by, hints, editorial)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
-    .bind(v.slug, v.title, v.body, v.difficulty, v.tags, v.starter, v.cases, v.solution, v.source_url, v.status, by)
+    .bind(v.slug, v.title, v.body, v.difficulty, v.tags, v.starter, v.cases, v.solution, v.source_url, v.status, by, v.hints, v.editorial)
     .run();
   return c.json({ id: res.meta.last_row_id }, 201);
 });
@@ -178,9 +194,9 @@ problemsAdminRouter.put('/problems/:id', async (c) => {
   const res = await c.env.DB
     .prepare(
       `UPDATE problems SET title = ?, body = ?, difficulty = ?, tags = ?, starter = ?, cases = ?, solution = ?,
-         source_url = ?, status = ?, updated_at = datetime('now') WHERE id = ?`
+         source_url = ?, status = ?, hints = ?, editorial = ?, updated_at = datetime('now') WHERE id = ?`
     )
-    .bind(v.title, v.body, v.difficulty, v.tags, v.starter, v.cases, v.solution, v.source_url, v.status, idOf(c))
+    .bind(v.title, v.body, v.difficulty, v.tags, v.starter, v.cases, v.solution, v.source_url, v.status, v.hints, v.editorial, idOf(c))
     .run();
   if (!res.meta.changes) return c.json({ error: 'No such problem.' }, 404);
   return c.json({ ok: true });

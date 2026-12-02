@@ -65,7 +65,6 @@ function List() {
   return (
     <>
       <PageHead
-        eyebrow="workspace"
         title="Your code, saved."
         lead="Write Python or a web page here at school and it is still here at home. Python runs in your browser and web pages preview right beside the code, both from this site, so they work on school wifi."
       />
@@ -78,7 +77,7 @@ function List() {
               <Link className="uline" to="/signin">Sign in</Link> to keep projects in your account.
             </p>
           ) : (
-            <Pane file="projects" meta={d ? `${d.workspaces.length} of ${LIMITS.workspaces}` : ''}>
+            <Pane file="Projects" meta={d ? `${d.workspaces.length} of ${LIMITS.workspaces}` : ''}>
               <div className="pn-b">
                 <div className="ar-row ws-new">
                   <button type="button" className="btn pri" disabled={busy} onClick={() => make('python')}>New Python project</button>
@@ -319,7 +318,7 @@ function PyRun({ files, entry, beforeRun }) {
     }
   };
   return (
-    <Pane file="run" meta={entry} spot={false}>
+    <Pane file="Run" meta={entry} spot={false}>
       <div className="pn-b">
         <button type="button" className="btn pri" disabled={busy} onClick={run}>{busy ? 'Running...' : `Run ${entry}`}</button>
         <div className="ws-stdin">
@@ -358,7 +357,7 @@ function WebRun({ files, beforeRun }) {
     setDoc(buildPreview(files));
   };
   return (
-    <Pane file="preview" meta="no network" spot={false}>
+    <Pane file="Preview" meta="no network" spot={false}>
       <div className="pn-b">
         <button type="button" className="btn pri" onClick={run}>Run</button>
         {/* allow-scripts without allow-same-origin: an opaque origin, so the page cannot read the club site or its cookies. */}

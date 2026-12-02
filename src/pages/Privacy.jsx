@@ -11,7 +11,6 @@ export default function Privacy() {
   return (
     <div className="legal mx-auto max-w-2xl">
       <header className="mb-8">
-        <p className="eyebrow">Privacy</p>
         <h1 className="display mt-2 text-[clamp(2rem,6vw,3rem)] leading-[0.95] font-extrabold">What this site keeps about you</h1>
         <p className="mt-3 text-sm" style={{ color: 'var(--ink-soft)' }}>
           This is a student club site and many of us are under 18, so it keeps as little as it can. Here is all of it.

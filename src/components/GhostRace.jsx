@@ -42,7 +42,7 @@ export default function GhostRace({ slug, race, onStart, result, refresh = 0 }) 
 
   return (
     <section className="pn in" aria-label="Ghost race">
-      <div className="pane-h"><span><b>ghost.log</b></span><span className="hide-xs">race a recorded solve</span></div>
+      <div className="pane-h"><span><b>Race a ghost</b></span><span className="hide-xs">against a recorded solve</span></div>
       <div className="pn-b">
         {error && <p className="d" role="status">{error}</p>}
         {!error && !d && <p className="d">Loading ghosts...</p>}

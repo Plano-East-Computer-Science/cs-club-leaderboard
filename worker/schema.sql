@@ -297,7 +297,9 @@ CREATE TABLE IF NOT EXISTS problems (
   status     TEXT    NOT NULL DEFAULT 'draft',     -- draft | live | retired
   created_by TEXT    NOT NULL DEFAULT '',
   created_at TEXT    NOT NULL DEFAULT (datetime('now')),
-  updated_at TEXT    NOT NULL DEFAULT (datetime('now'))
+  updated_at TEXT    NOT NULL DEFAULT (datetime('now')),
+  hints      TEXT,                                 -- D2: up to three, one per line
+  editorial  TEXT                                  -- D2: official write-up, shown after a solve
 );
 CREATE INDEX IF NOT EXISTS idx_problems_status ON problems(status, difficulty);
 

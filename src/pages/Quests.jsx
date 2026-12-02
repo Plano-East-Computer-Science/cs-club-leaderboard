@@ -58,7 +58,6 @@ export default function Quests() {
   return (
     <>
       <PageHead
-        eyebrow="quests --all"
         title={<>Do things. <em>Earn a bonus.</em></>}
         lead={
           guest
@@ -97,7 +96,7 @@ export default function Quests() {
             {LINES.map((line) => {
               const list = quests.filter((q) => q.line === line.id);
               return (
-                <Pane key={line.id} file={line.name.toLowerCase().replace(/ /g, '-')} meta={`${list.filter((q) => q.done).length}/${list.length} · ${line.blurb}`}>
+                <Pane key={line.id} file={line.name} meta={`${list.filter((q) => q.done).length}/${list.length} · ${line.blurb}`}>
                   <div className="ql">{list.map((q) => <QuestRow key={q.id} q={q} bonus={bonus} />)}</div>
                 </Pane>
               );
@@ -108,7 +107,7 @@ export default function Quests() {
 
       <section className="sec">
         <div className="wrap">
-          <h2>Ranks <small>cat /etc/ranks</small></h2>
+          <h2>Ranks</h2>
           <p className="sub">
             One number, points. Season points reset each semester and decide the prize. Your rank comes from all the points you have
             ever earned, and it never goes down.

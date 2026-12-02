@@ -16,7 +16,7 @@ function Entry({ e }) {
   const text = parseSections(e.body).flatMap((s) => paras(s));
   return (
     <li className="ed-item">
-      <p className="mono ed-who"><b className="g">{e.name}</b> explains{e.mine ? ' (you)' : ''}</p>
+      <p className="ed-who"><b className="g">{e.name}</b> explains{e.mine ? ' (you)' : ''}</p>
       {text.map((t, i) => <p key={i}>{t}</p>)}
       {e.code && <pre className="mono ed-code">{e.code}</pre>}
       {!e.mine && <ReportButton kind="editorial" id={e.id} what="this editorial" />}
@@ -61,8 +61,15 @@ export default function Editorials({ slug, refreshKey = 0 }) {
   const decided = d.mine && (d.mine.status === 'accepted' || d.mine.status === 'hidden');
   return (
     <section className="pn in" aria-label="Editorials">
-      <div className="pane-h"><span><b>editorials.md</b></span><span className="hide-xs">from members who solved it</span></div>
+      <div className="pane-h"><span><b>Editorials</b></span><span className="hide-xs">from members who solved it</span></div>
       <div className="pn-b">
+        {d.solvers > 0 && <p className="ed-solvers">{d.solvers} other {d.solvers === 1 ? 'member has' : 'members have'} solved this.</p>}
+        {d.official && (
+          <div className="ed-official">
+            <h3>Official write-up</h3>
+            {parseSections(d.official).flatMap((s) => paras(s)).map((t, i) => <p key={i}>{t}</p>)}
+          </div>
+        )}
         {d.editorials.length === 0 && <p className="d">No accepted editorials yet. Be the first to explain how you solved it.</p>}
         {d.editorials.length > 0 && <ul className="ed-list">{d.editorials.map((e) => <Entry key={e.id} e={e} />)}</ul>}
 

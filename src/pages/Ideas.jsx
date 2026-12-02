@@ -68,7 +68,6 @@ export default function Ideas() {
   return (
     <>
       <PageHead
-        eyebrow="ideas --vote"
         title={<>You pick <em>what we run</em>.</>}
         lead="Post what you want the club to teach, build or host, and vote for what others posted. Officers plan meetings from the top of this list and mark what gets done."
         kv={
@@ -82,7 +81,7 @@ export default function Ideas() {
 
       <section className="sec">
         <div className="wrap ideas-grid">
-          <Pane file="new-idea" meta={d.signedIn ? '280 characters' : 'needs an account'}>
+          <Pane file="New idea" meta={d.signedIn ? '280 characters' : 'needs an account'}>
             <div className="pn-b">
               {d.signedIn ? (
                 <form onSubmit={post} style={{ display: 'grid', gap: 12 }}>
@@ -123,7 +122,7 @@ export default function Ideas() {
                 <button type="button" key={k} aria-pressed={filter === k} onClick={() => setFilter(k)}>{k}</button>
               ))}
             </div>
-            <Pane file="ideas" meta={`${shown.length} shown · most votes first`} spot={false}>
+            <Pane file="Ideas" meta={`${shown.length} shown · most votes first`} spot={false}>
               {shown.length === 0 ? (
                 <div className="pn-b"><p className="d">Nothing here yet. Be the first.</p></div>
               ) : (
