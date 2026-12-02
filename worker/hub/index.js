@@ -48,6 +48,7 @@ import { quantRouter, quantAdminRouter } from './quant.js';
 import { clubRouter } from './club.js';
 import { hqAdminRouter } from './hq.js';
 import { liveRouter, liveAdminRouter } from './live.js';
+import { learnNextRouter } from './learn-next.js';
 
 import { playRouter } from './play.js';
 
@@ -132,4 +133,5 @@ export function mountHub(app) {
   app.route('/api', quantRouter);
   app.route('/api', liveRouter); // Wave 6: early questions, speaker link, recap
   app.route('/api', playRouter); // Play: daily coding games
+  app.route('/api/lessons', learnNextRouter); // AP CSA lesson progress
 }
