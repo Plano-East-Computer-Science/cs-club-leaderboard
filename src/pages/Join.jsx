@@ -32,7 +32,6 @@ export default function Join() {
   return (
     <>
       <PageHead
-        eyebrow="get involved"
         title={<>How to <em>join</em></>}
         lead={
           <>
@@ -111,7 +110,7 @@ export default function Join() {
               </pre>
             </section>
             <section className="pn">
-              <div className="pane-h"><span><b>next.txt</b> while you wait</span></div>
+              <div className="pane-h"><span><b>While you wait</b></span></div>
               <ul className="ul" style={{ padding: '6px 18px 10px' }}>
                 <li><Link className="g" to="/practice">Practice</Link> : problems and lessons by track</li>
                 <li><Link className="g" to="/play">Play</Link> : the daily puzzles</li>

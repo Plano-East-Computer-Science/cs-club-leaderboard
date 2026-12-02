@@ -26,7 +26,6 @@ function List() {
   return (
     <>
       <PageHead
-        eyebrow="build --review"
         title={<>Get a second pair of <em>eyes</em>.</>}
         lead="Ask for feedback on a repository or one workspace file. Leave a few kind, specific comments on someone else's. When a review helps, the person who asked marks it and you earn mentor points."
         kv={<div className="kv"><div><span>open requests</span><strong>{d.requests.length}</strong></div></div>}
@@ -34,7 +33,7 @@ function List() {
       <section className="sec">
         <div className="wrap cy-grid">
           <NewRequest d={d} reload={load} />
-          <Pane file="open-requests" meta="newest first" spot={false}>
+          <Pane file="Open requests" meta="newest first" spot={false}>
             {d.requests.length === 0 && <div className="pn-b"><p className="d">Nothing open right now.</p></div>}
             {d.requests.map((r) => (
               <div className="rv-row" key={r.id}>
@@ -87,7 +86,7 @@ function NewRequest({ d, reload }) {
   };
 
   return (
-    <Pane file="ask-for-a-review" meta="shows your first name">
+    <Pane file="Ask for a review" meta="shows your first name">
       <form className="pn-b" onSubmit={send} style={{ display: 'grid', gap: 12 }}>
         <div className="chips" role="group" aria-label="What to review">
           <button type="button" aria-pressed={kind === 'repo'} onClick={() => setKind('repo')}>GitHub repo</button>
@@ -131,7 +130,6 @@ function Request({ id }) {
   return (
     <>
       <PageHead
-        eyebrow="build --review"
         title={<>{target(r)}</>}
         lead={r.ask}
         one
@@ -141,7 +139,7 @@ function Request({ id }) {
         <div className="wrap cy-grid">
           <div style={{ minWidth: 0, display: 'grid', gap: 16 }}>
             {r.kind === 'repo' ? (
-              <Pane file="repository" meta="opens on GitHub">
+              <Pane file="Repository" meta="opens on GitHub">
                 <div className="pn-b"><p><a className="u" href={r.repo_url} target="_blank" rel="noopener noreferrer">{r.repo_url}</a></p></div>
               </Pane>
             ) : (
@@ -153,7 +151,7 @@ function Request({ id }) {
                 ) : <div className="pn-b"><p className="d">The code is no longer shared.</p></div>}
               </Pane>
             )}
-            <Pane file="reviews" meta={`${r.reviews.length} shown`} spot={false}>
+            <Pane file="Reviews" meta={`${r.reviews.length} shown`} spot={false}>
               {r.reviews.length === 0 && <div className="pn-b"><p className="d">No reviews yet.</p></div>}
               {r.reviews.map((v) => (
                 <div className="pn-b rv-rev" key={v.id}>
@@ -168,7 +166,7 @@ function Request({ id }) {
             </Pane>
           </div>
           {r.mine ? (
-            <Pane file="your-request" meta="you asked">
+            <Pane file="Your request" meta="you asked">
               <div className="pn-b">
                 <p className="d">Mark up to {r.limits.acceptedPerRequest} reviews helpful. Each one earns its author mentor points, once per person.</p>
                 {open && <button type="button" className="btn" onClick={() => act(`/reviews/${r.id}/close`)}>Close request</button>}
@@ -177,7 +175,7 @@ function Request({ id }) {
           ) : open && !mineReviewed ? (
             <Write r={r} lines={lines.length} reload={load} />
           ) : (
-            <Pane file="review"><div className="pn-b"><p className="d">{mineReviewed ? 'You reviewed this. Thank you.' : 'This request is closed.'}</p></div></Pane>
+            <Pane file="Review"><div className="pn-b"><p className="d">{mineReviewed ? 'You reviewed this. Thank you.' : 'This request is closed.'}</p></div></Pane>
           )}
           {!r.mine && <p><ReportButton kind="review_request" id={r.id} what="this request" /></p>}
         </div>
@@ -206,7 +204,7 @@ function Write({ r, lines, reload }) {
   };
 
   return (
-    <Pane file="leave-a-review" meta="shows your first name">
+    <Pane file="Leave a review" meta="shows your first name">
       <form className="pn-b" onSubmit={send} style={{ display: 'grid', gap: 10 }}>
         <p className="d" style={{ fontSize: 13 }}>Be specific and kind: what works, what to try next. At least {r.limits.reviewMinChars} characters in total.</p>
         {rows.map((row, i) => (

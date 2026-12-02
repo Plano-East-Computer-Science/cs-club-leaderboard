@@ -58,19 +58,18 @@ export default function Alumni() {
   return (
     <>
       <PageHead
-        eyebrow="alumni --ask"
         title={<>Graduates who <em>answer questions</em>.</>}
         lead="Send a question through the club. An officer passes it on and shares what comes back. You never contact anyone directly."
       />
       <section className="sec">
         <div className="wrap ideas-grid">
-          <Pane file="alumni" meta={`${d.alumni.length} listed`}>
+          <Pane file="Alumni" meta={`${d.alumni.length} listed`}>
             <div className="pn-b" style={{ display: 'grid', gap: 12 }}>
               {d.alumni.length === 0 && <p className="d">No graduates listed yet.</p>}
               {d.alumni.map((a) => <Person key={a.id} a={a} />)}
             </div>
           </Pane>
-          <Pane file="ask-me-anything" meta="speaker sessions" spot={false}>
+          <Pane file="Ask me anything" meta="speaker sessions" spot={false}>
             <div className="pn-b">
               {d.sessions.length === 0 ? <p className="d">No speaker session is planned yet.</p> : (
                 <ul className="ul">{d.sessions.map((s) => <li key={s.id}>{s.date} · {s.title}</li>)}</ul>

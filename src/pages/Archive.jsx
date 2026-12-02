@@ -19,10 +19,10 @@ function Years() {
   if (!d) return <div className="state-note">loading...</div>;
   return (
     <>
-      <PageHead eyebrow="archive" title={<>What the club <em>did</em>.</>} lead="One page per school year, built from the meetings, results and projects we recorded. Names are first names only." one />
+      <PageHead title={<>What the club <em>did</em>.</>} lead="One page per school year, built from the meetings, results and projects we recorded. Names are first names only." one />
       <section className="sec">
         <div className="wrap">
-          <Pane file="school-years" meta="newest first" spot={false}>
+          <Pane file="School years" meta="newest first" spot={false}>
             <ul className="pn-b ar-years">
               {d.years.map((y) => <li key={y.year}><Link className="u" to={`/archive/${y.year}`}>{y.label}</Link></li>)}
             </ul>
@@ -55,7 +55,6 @@ function Year({ year }) {
   return (
     <>
       <PageHead
-        eyebrow={`archive --year ${a.label}`}
         title={<>The {a.label} <em>year</em>.</>}
         lead={a.summary || (a.current ? 'This year is still in progress.' : 'No written summary for this year.')}
         kv={
@@ -68,7 +67,7 @@ function Year({ year }) {
       />
       <section className="sec">
         <div className="wrap ar-grid">
-          <Pane file="meetings" meta={`${t.checkins} check-ins, ${t.dropins} drop-ins`}>
+          <Pane file="Meetings" meta={`${t.checkins} check-ins, ${t.dropins} drop-ins`}>
             <div className="pn-b">
               {a.templates.length === 0 ? <p className="d">No meetings recorded.</p> : (
                 <ul className="ar-list">
@@ -77,7 +76,7 @@ function Year({ year }) {
               )}
             </div>
           </Pane>
-          <Pane file="competitions" meta={`${a.placements} placed`}>
+          <Pane file="Competitions" meta={`${a.placements} placed`}>
             <div className="pn-b">
               {a.competitions.length === 0 ? <p className="d">No competitions recorded.</p> : (
                 <ul className="ar-list">
@@ -86,14 +85,14 @@ function Year({ year }) {
               )}
             </div>
           </Pane>
-          <Pane file="projects-shipped" meta={`${a.projects.count} total`}>
+          <Pane file="Projects shipped" meta={`${a.projects.count} total`}>
             <div className="pn-b">
               {a.projects.list.length === 0 ? <p className="d">No projects recorded.</p> : (
                 <ul className="ar-list">{a.projects.list.map((p, i) => <li key={i}><b>{p.title}</b> <span className="d">by {p.by}</span></li>)}</ul>
               )}
             </div>
           </Pane>
-          <Pane file="top-contributors" meta="first names">
+          <Pane file="Top contributors" meta="first names">
             <div className="pn-b ar-tops">
               <Top title="Showed up" rows={a.top.attendance} unit="meetings" />
               <Top title="Helped others" rows={a.top.mentoring} unit="times" />

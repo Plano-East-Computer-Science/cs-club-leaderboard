@@ -73,7 +73,7 @@ export default function Compass() {
         <div className="cmp-bar" role="progressbar" aria-label="Compass progress" aria-valuemin={1} aria-valuemax={QUESTIONS.length} aria-valuenow={i + 1}>
           {QUESTIONS.map((x, k) => <i key={x.id} className={k <= i ? 'on' : undefined} />)}
         </div>
-        <p className="eb"><span className="g">$</span>compass {i + 1}/{QUESTIONS.length}</p>
+        <p className="eb">Question {i + 1} of {QUESTIONS.length}</p>
         <form onSubmit={next}>
           <fieldset className="cmp-q">
             <legend><h1>{q.q}</h1></legend>
@@ -108,7 +108,7 @@ function Result({ path }) {
   return (
     <section className="cmp">
       <div className="wrap">
-        <p className="eb"><span className="g">$</span>compass --result</p>
+        <p className="eb">Your result</p>
         <h1 className="cmp-path">Your path: <span className="g">{p.name}</span></h1>
         <p className="cmp-about">{p.about}</p>
         <h2 className="cmp-h">Start with these three</h2>

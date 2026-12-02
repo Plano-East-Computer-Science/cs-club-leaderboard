@@ -51,7 +51,6 @@ export default function Verify() {
 
       <article className="vr-sheet card p-8 sm:p-10">
         <div className="border-b pb-5">
-          <p className="eyebrow">Verified record</p>
           <h1 className="display mt-2 text-4xl font-extrabold">{rec.name}</h1>
           <p className="mono mt-3 text-xs" style={{ color: 'var(--ink-soft)' }}>
             {rec.club}, {rec.school}. Member since {fmt(rec.since)}.
@@ -59,13 +58,13 @@ export default function Verify() {
         </div>
 
         <section className="mt-6">
-          <h2 className="eyebrow mb-3">Attendance and roles</h2>
+          <h2 className="display mb-3 text-xl font-bold">Attendance and roles</h2>
           <p className="text-sm">Meetings attended: <b>{rec.attended}</b></p>
           <p className="mt-1 text-sm">Current role: <b>{rec.roles.length ? rec.roles.join(', ') : 'Member'}</b></p>
         </section>
 
         <section className="mt-6">
-          <h2 className="eyebrow mb-3">Competitions and projects approved by an officer</h2>
+          <h2 className="display mb-3 text-xl font-bold">Competitions and projects approved by an officer</h2>
           {rec.results.length === 0 ? (
             <p className="text-sm" style={{ color: 'var(--ink-soft)' }}>None recorded yet.</p>
           ) : (
