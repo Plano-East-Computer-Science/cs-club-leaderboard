@@ -161,3 +161,18 @@ Test on dev (phone and laptop, signed out then signed in):
 Points: game scores never touch season points.
 
 Roll back: Revert this PR. New table `play_results` stays, unused.
+
+## Wave 8: launch copy fixes (2026-12-01)
+
+| PR | What |
+| --- | --- |
+| this PR | About's prize line now comes from settings and the season tiers, not page text, so it matches Standings ("this season", resets each semester, raffle from the first tier) instead of the old "end of the year". The Join intro no longer prints the Curriculum sentence twice. Setup hints that said "Officer tools" now name the HQ place (Calendar, About, Contest, Duel). Seed text updated so fresh databases match. |
+
+Test on dev (any device, signed out):
+1. /about: the prize pane says "First place this season wins ...", season points reset each semester, Bronze (60 points) for raffle tickets.
+2. /join: the intro has one Curriculum sentence, with the link.
+3. /calendar: step 4 of the calendar setup says "HQ, Settings, Page text".
+
+Still to do by an officer in HQ (data, not code): Google Classroom code for /join, the meetings calendar link, dated deadlines, and content for the empty boards.
+
+Roll back: Revert this PR. No database changes.
