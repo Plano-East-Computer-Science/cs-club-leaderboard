@@ -23,7 +23,7 @@ export function recapRows(r) {
       [r.problems, r.problems === 1 ? 'problem solved' : 'problems solved'],
       [r.lessons, r.lessons === 1 ? 'lesson passed' : 'lessons passed'],
       [r.projects, r.projects === 1 ? 'project shipped' : 'projects shipped'],
-      [r.play_best, 'day best Play streak'],
+      [r.play_best, 'days, best Play streak'],
     ],
   };
 }
