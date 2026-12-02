@@ -11,6 +11,7 @@ import { seasonOf } from '../../shared/points.js';
 import { seasonParam, rankInfo } from '../hub/standings.js';
 import { opportunitiesToICS } from '../ics.js';
 import { upcomingPublicPlans } from '../hub/planner.js';
+import { isPortfolioPublic } from '../hub/portfolio.js';
 
 export const publicRouter = new Hono();
 
@@ -34,7 +35,10 @@ publicRouter.get('/student/:id', async (c) => {
     .prepare('SELECT q.id, q.name, q.color FROM squad_members m JOIN squads q ON q.id = m.squad_id WHERE m.student_id = ? AND m.season = ?')
     .bind(student.id, season)
     .first();
-  return c.json({ ...student, season, ...rankInfo(student), squad });
+  // The merged profile page shows projects only when the owner made the portfolio public.
+  const acct = await c.env.DB.prepare('SELECT id FROM users WHERE student_id = ? AND deleted_at IS NULL').bind(student.id).first();
+  const portfolio_id = acct && (await isPortfolioPublic(c.env.DB, acct.id)) ? acct.id : null;
+  return c.json({ ...student, season, ...rankInfo(student), squad, portfolio_id });
 });
 
 publicRouter.get('/opportunities', async (c) => {

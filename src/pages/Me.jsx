@@ -1,9 +1,9 @@
 /**
- * The Me door (Wave 4): the signed-in member's portfolio, with links to the
- * pages that are theirs. Wave 7 folds these into one page; for now they link out.
+ * The Me door: the signed-in member's own profile (Profile mode="me", with the
+ * private bits) under a row of links to the pages that are theirs.
  */
-import { Files, Flag, Path, Compass, IdentificationBadge, GearSix, SignIn as SignInIcon, SignOut, UserCircle } from '@phosphor-icons/react';
-import Portfolio from './Portfolio.jsx';
+import { Flag, Path, Compass, IdentificationBadge, GearSix, SignIn as SignInIcon, SignOut, UserCircle } from '@phosphor-icons/react';
+import Profile from './Profile.jsx';
 import { api } from '../lib/api.js';
 import { Button, EmptyState, SkeletonList, useSession } from '../ui/index.js';
 
@@ -27,7 +27,6 @@ export default function Me() {
     <>
       <nav className="ui-me" aria-label="Your pages">
         <div className="ui-me__in">
-        <Button variant="ghost" icon={Files} to={user.student_id ? `/student/${user.student_id}` : '/compete'}>Points record</Button>
         <Button variant="ghost" icon={Flag} to="/quests">Quests</Button>
         <Button variant="ghost" icon={Path} to="/pathways">Pathways</Button>
         <Button variant="ghost" icon={Compass} to="/compass">Compass</Button>
@@ -38,9 +37,7 @@ export default function Me() {
         <Button variant="ghost" icon={SignOut} onClick={() => api.post('/auth/logout').catch(() => {}).then(() => location.assign('/'))}>Sign out</Button>
         </div>
       </nav>
-      <div className="hub">
-        <Portfolio id={user.id} />
-      </div>
+      <Profile mode="me" />
     </>
   );
 }

@@ -210,3 +210,17 @@ Test on dev:
 3. Meeting on the teacher PC (two monitors, Chrome): open a room, Present on projector, allow window placement. Try B, F, Space. Check in from a phone: the name pops on the lobby wall. At Close, answer the exit ticket on the phone; it shows in the console and later in HQ Meetings.
 
 Roll back: revert any one PR. New tables stay, unused.
+
+## Wave 11: launch wave C, part 1 (2026-12-02)
+
+| PR | What |
+| --- | --- |
+| Build | Build leads with a gallery of member projects (generated covers when there is no screenshot), a quiet cycle line or a banner when a cycle runs, starter projects with their steps visible (two open straight into the Workspace), and a ship checklist on your own projects. New nullable columns `projects.screenshot_url` and `projects.writeup` (migration 020). |
+| Compete and profile | Standings is a scoreboard: prize and season clock, top five with places moved this week, where you stand, tiers and raffle, squads, the race chart and the points table. Competitions are fixture cards. One profile page (Overview, Projects, Points) replaces three, at /me, /u/:id and /student/:id, with the same privacy rules. |
+
+Test on dev:
+1. Build signed in: share a project, fill the checklist until it says Shipped.
+2. Compete: arrows show only where there is a week of history.
+3. Open your own /me, then someone's /student/:id signed out: no grade, first name only, projects only if their portfolio is public.
+
+Roll back: revert either PR. New columns stay, unused.

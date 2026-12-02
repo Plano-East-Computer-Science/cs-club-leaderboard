@@ -12,7 +12,7 @@ import { getLeaderboard, getSetting, setSetting } from '../db.js';
 import { seasonOf, seasonRange, prevSeason, seasonLabel } from '../../shared/points.js';
 import { rankFor } from '../../shared/ranks.js';
 import {
-  tiersFrom, cleanTiers, tierOf, tierCounts, neighbours, raffleTickets, drawWinner, median, suggestSquads, pairKey,
+  tiersFrom, cleanTiers, tierOf, tierCounts, placeRows, neighbours, raffleTickets, drawWinner, median, suggestSquads, pairKey,
 } from '../../shared/standings.js';
 import { currentUser, requireUser } from './users.js';
 import { officerOf } from './ledger.js';
@@ -81,6 +81,31 @@ export async function squadStandings(db, season, board) {
   });
 }
 
+/**
+ * Places gained or lost in the last 7 days, from the same ledger: last week's
+ * points are this season's points minus what was awarded since. Returns a map
+ * id -> { move, week } (move > 0 is up). Empty when there is no history to
+ * compare (a past season, or nothing was awarded before a week ago), so the
+ * page shows no arrows rather than invent them.
+ */
+export async function weekMoves(db, season, current, board, now = Date.now()) {
+  if (season !== current && season !== 'all') return new Map();
+  const range = seasonRange(season);
+  const since = new Date(now - 7 * 86_400_000).toISOString().slice(0, 19).replace('T', ' ');
+  const lo = since > range.start ? since : range.start;
+  const rows = (
+    await db
+      .prepare('SELECT student_id, SUM(delta) AS d FROM point_events WHERE created_at >= ? AND created_at < ? GROUP BY student_id')
+      .bind(lo, range.end)
+      .all()
+  ).results;
+  const week = new Map(rows.map((r) => [r.student_id, r.d]));
+  const before = board.map((r) => ({ id: r.id, name: r.name, points: r.points - (week.get(r.id) ?? 0) }));
+  if (!before.some((r) => r.points > 0)) return new Map();
+  const prev = new Map(placeRows(before).map((r) => [r.id, r.place]));
+  return new Map(board.map((r) => [r.id, { move: prev.get(r.id) - r.place, week: week.get(r.id) ?? 0 }]));
+}
+
 /* --------------------------------- public --------------------------------- */
 
 standingsRouter.get('/standings', async (c) => {
@@ -95,8 +120,9 @@ standingsRouter.get('/standings', async (c) => {
     getSetting(db, 'prize_title', ''),
   ]);
 
+  const moves = await weekMoves(db, season, current, board);
   const pub = (r) => ({ id: r.id, name: r.name, points: r.points, place: r.place, rank: r.rank });
-  const top = board.slice(0, 5);
+  const top = board.slice(0, 5).map((r) => ({ ...pub(r), ...(moves.get(r.id) ?? { move: null, week: 0 }) }));
   const topIds = new Set(top.map((r) => r.id));
 
   let me = null;
@@ -143,7 +169,7 @@ standingsRouter.get('/standings', async (c) => {
     totalPoints: board.reduce((a, r) => a + r.points, 0),
     tiers,
     counts: tierCounts(board, tiers),
-    top: top.map(pub),
+    top,
     race,
     me,
     officer: user?.role === 'officer' || user?.role === 'lead',

@@ -1,28 +1,23 @@
 /**
- * Standings (A4, A5, A6). Season points decide the prize; this page shows the
- * top five, your own place with two members either side, how many members sit
- * in each season tier, the raffle and the squads. Nobody sees a wall of names
- * with themselves at the bottom; the full ranked list is for officers.
+ * Standings, the Compete door's scoreboard. A big season clock and the prize,
+ * the top five with their movement since last week, where you stand, tiers and
+ * the raffle as bands, squads as team cards, the rank race and the points table.
+ * Nobody sees a wall of names; the full ranked list is for officers.
+ * Movement comes from the ledger (worker weekMoves); with no history, no arrows.
  */
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { ArrowDown, ArrowUp, Ticket, Trophy } from '@phosphor-icons/react';
 import { api } from '../lib/api.js';
-import { TIERS, tierIndex } from '../lib/tiers.js';
+import { TIERS } from '../lib/tiers.js';
 import { parseTs, dayOf, shortDate, seasonOf } from '../lib/season.js';
-import { first, useReveal, reducedMotion } from '../lib/ui.js';
-import { Crest } from '../components/Crest.jsx';
-import { Panther } from '../components/Panther.jsx';
-import { CountUp } from '../components/bits.jsx';
+import { first, reducedMotion } from '../lib/ui.js';
 import { TIER_NAMES } from '../../shared/standings.js';
 import { useClub, pointsOf } from '../lib/club.js';
+import { Button, EmptyState, ErrorState, SkeletonList, Stat } from '../ui/index.js';
+import './compete.css';
 
-/** Keeps hyphenated words like "Ray-Ban" on one line in the big headline. */
-const noBreakHyphens = (text) =>
-  String(text)
-    .split(' ')
-    .map((w, i) => [i ? ' ' : '', w.includes('-') ? <span key={i} style={{ whiteSpace: 'nowrap' }}>{w}</span> : w]);
-
-const COL = ['#ffc20e', '#f4f1e8', '#6b97ff', '#2dd4bf', '#ff6253'];
+const COL = ['#ffc20e', '#f4f1e8', '#6cb6ff', '#4fd1c5', '#ff7a59'];
 const TIER_COL = ['#c98a4b', '#c9c9c0', '#ffc20e', '#7fd6ff', '#b093ff'];
 const rankOf = (id) => TIERS.find((t) => t.id === id) ?? TIERS[0];
 
@@ -31,7 +26,6 @@ export default function Leaderboard() {
   const [d, setD] = useState(null);
   const [error, setError] = useState(null);
   const club = useClub();
-  useReveal();
 
   const load = () => {
     setError(null);
@@ -49,212 +43,180 @@ export default function Leaderboard() {
     return seasonOf({}, new Date(), d.season, since);
   }, [d]);
 
-  const race = useMemo(() => {
+  const cum = useMemo(() => {
     if (!d || !season) return null;
     const bySid = new Map();
     for (const e of d.race) {
       const t = parseTs(e.created_at);
       if (!t) continue;
-      const row = { p: e.delta, d: dayOf(season, t) };
-      bySid.set(e.student_id, [...(bySid.get(e.student_id) ?? []), row]);
+      bySid.set(e.student_id, [...(bySid.get(e.student_id) ?? []), { p: e.delta, d: dayOf(season, t) }]);
     }
-    const cum = (sid, day) => (bySid.get(sid) ?? []).reduce((a, e) => (e.d <= day ? a + e.p : a), 0);
-    return { cum };
+    return (sid, day) => (bySid.get(sid) ?? []).reduce((a, e) => (e.d <= day ? a + e.p : a), 0);
   }, [d, season]);
 
-  if (error && !d)
-    return (
-      <div className="state-note bad">
-        {error}
-        <br />
-        <button className="btn btn-ghost" onClick={load}>Try again</button>
-      </div>
-    );
-  if (!d) return <div className="state-note">loading standings...</div>;
+  if (error && !d) return <div className="cp"><ErrorState onRetry={load}>{error}</ErrorState></div>;
+  if (!d) return <div className="cp"><SkeletonList rows={5} label="Loading standings" /></div>;
 
   const prize = d.prize || 'Meta Ray-Ban Display Glasses';
   const current = d.season === d.seasons[0].key;
-  const lead = d.top[0];
 
   return (
-    <>
-      <section className="hero">
-        <div className="wrap">
-          <div>
-            <h1>
-              <span className="p">&gt;</span>
-              {current ? <>This season wins <em>{noBreakHyphens(prize)}</em>.</> : <>{d.label}</>}
-              <span className="cursor" aria-hidden="true" />
-            </h1>
-            <p className="lead">
-              One number: <b>points</b>. Season points reset each semester and decide the prize. Reach the first tier and you hold a raffle
-              ticket for every point, so you do not have to finish first to win something. Your <b>rank</b> comes from all the points you
-              have ever earned and never goes down.
-            </p>
-            <div className="chips st-seasons" role="group" aria-label="Season">
-              {d.seasons.map((s) => (
-                <button key={s.key} type="button" aria-pressed={d.season === s.key} onClick={() => setKey(s.key === d.seasons[0].key ? '' : s.key)}>
-                  {s.key === d.seasons[0].key ? `${s.label} (now)` : s.label}
-                </button>
-              ))}
-            </div>
-            {current && <Countdown end={season.end} />}
-            <div className="kv">
-              <div><span>members</span><strong>{d.members}</strong></div>
-              <div><span>points awarded</span><strong>{d.totalPoints}</strong></div>
-              <div><span>raffle tickets</span><strong>{d.raffle.tickets}</strong></div>
-            </div>
+    <div className="cp">
+      <section className="cp-band" aria-label="Season">
+        <div>
+          <div className="cp-seasons" role="group" aria-label="Season">
+            {d.seasons.map((s) => (
+              <button key={s.key} type="button" aria-pressed={d.season === s.key} onClick={() => setKey(s.key === d.seasons[0].key ? '' : s.key)}>
+                {s.key === d.seasons[0].key ? `${s.label} (now)` : s.label}
+              </button>
+            ))}
           </div>
-          <Panther />
+          {current ? (
+            <>
+              <p className="cp-prize-l"><Trophy size={18} weight="fill" aria-hidden="true" />This season wins</p>
+              <h1 className="cp-prize">{prize}</h1>
+            </>
+          ) : (
+            <h1 className="cp-prize">{d.label}</h1>
+          )}
+          <div className="cp-totals">
+            <Stat value={d.members} label="members" />
+            <Stat value={d.totalPoints} label="points awarded" />
+            <Stat value={d.raffle.tickets} label="raffle tickets" />
+          </div>
         </div>
+        {current && <Clock end={season.end} />}
       </section>
 
-      <section className="sec">
-        <div className="wrap">
-          <You d={d} club={club} />
-        </div>
-      </section>
+      {d.top.length > 0 ? (
+        <section aria-labelledby="cp-top">
+          <h2 id="cp-top">Top five</h2>
+          <p className="cp-sub">
+            The front of the race this season. Everyone else is counted by tier below.
+            {d.top.some((m) => m.move != null) && ' Arrows show places gained or lost in the last 7 days.'}
+          </p>
+          <ol className="cp-board">
+            {d.top.map((m, i) => <BoardRow key={m.id} m={m} i={i} top={d.top} prize={current ? prize : null} you={d.me?.id === m.id} />)}
+          </ol>
+        </section>
+      ) : (
+        <EmptyState icon={Trophy}>No points awarded in this season yet. Show up to a meeting and the board starts.</EmptyState>
+      )}
+
+      <You d={d} club={club} />
+      <Tiers d={d} />
+      <Squads d={d} />
+      {d.top.length > 0 && season.today > 0 && <RankRace top={d.top} cum={cum} season={season} />}
 
       {club && (
-        <section className="sec" id="points">
-          <div className="wrap">
-            <h2>How points work</h2>
-            <div className="st-points">
+        <section id="points" aria-labelledby="cp-points">
+          <h2 id="cp-points">How points work</h2>
+          <p className="cp-sub">Every award goes on one ledger. Season points decide the prize; rank counts everything you have ever earned.</p>
+          <table className="cp-table">
+            <thead><tr><th scope="col">What you did</th><th scope="col">Points</th></tr></thead>
+            <tbody>
               {club.points.map((p) => (
-                <div key={p.kind} className="prow">
-                  <span>{p.label}{p.cap && <small className="m"> ({p.cap})</small>}</span>
-                  <span className="g">{p.points}</span>
-                </div>
+                <tr key={p.kind}>
+                  <td>{p.label}{p.cap && <small> ({p.cap})</small>}</td>
+                  <td>{p.points}</td>
+                </tr>
               ))}
-            </div>
-          </div>
-        </section>
-      )}
-
-      {d.top.length > 0 && (
-        <section className="sec">
-          <div className="wrap">
-            <h2>Top five <small>top -n 5</small></h2>
-            <p className="sub">The front of the race this season. Everyone else is counted by tier below.</p>
-            <Top5 top={d.top} prize={current ? prize : null} />
-          </div>
-        </section>
-      )}
-
-      <section className="sec">
-        <div className="wrap two">
-          <Tiers d={d} />
-          <Squads d={d} />
-        </div>
-      </section>
-
-      {d.top.length > 0 && season.today > 0 && (
-        <section className="sec">
-          <div className="wrap">
-            <RankRace top={d.top} cum={race.cum} season={season} />
-          </div>
+            </tbody>
+          </table>
         </section>
       )}
 
       {d.officer && (
-        <section className="sec">
-          <div className="wrap">
-            <p className="sub">
-              Officers: the full ranked list and the raffle draw are in the <Link className="g uline" to="/officer?s=raffle">officer tools</Link>.
-            </p>
-          </div>
-        </section>
+        <p className="cp-note">
+          Officers: the full ranked list and the raffle draw are in <Link className="cp-link" to="/hq">Officer HQ</Link>.
+        </p>
       )}
-    </>
+    </div>
+  );
+}
+
+/* ------------------------------- scoreboard ------------------------------- */
+
+function Move({ move }) {
+  if (move == null || move === 0) return <span className="cp-move" aria-hidden="true" />;
+  const up = move > 0;
+  const Icon = up ? ArrowUp : ArrowDown;
+  return (
+    <span className={`cp-move cp-move--${up ? 'up' : 'down'}`}>
+      <Icon size={16} weight="bold" aria-hidden="true" />
+      {Math.abs(move)}
+      <span className="sr-only">{up ? ` up ${move} places this week` : ` down ${-move} places this week`}</span>
+    </span>
+  );
+}
+
+function BoardRow({ m, i, top, prize, you }) {
+  const t = rankOf(m.rank);
+  const gap = i ? `${top[i - 1].points - m.points} behind #${top[i - 1].place}` : top[1] ? `${m.points - top[1].points} clear of #2` : 'only member so far';
+  return (
+    <li>
+      <Link to={`/student/${m.id}`} className={`cp-row${i === 0 ? ' cp-row--lead' : ''}${you ? ' cp-row--me' : ''}`} aria-label={`${m.name}, place ${m.place}, ${m.points} points`}>
+        <span className="cp-place">{m.place}</span>
+        <span className="cp-who">
+          <strong>{m.name}{you ? ' (you)' : ''}</strong>
+          <span>
+            <span className="cp-tier" style={{ '--c': t.color }}><i aria-hidden="true" />{t.name}</span>
+            <span>{i === 0 && prize ? `on track for the prize, ${gap}` : gap}</span>
+          </span>
+        </span>
+        <span className="cp-pts">{m.points}<small>{m.week > 0 ? `+${m.week} this week` : 'season pts'}</small></span>
+        <Move move={m.move} />
+      </Link>
+    </li>
   );
 }
 
 /* --------------------------------- you --------------------------------- */
 
 function You({ d, club }) {
-  const meeting = pointsOf(club, 'attend');
   const me = d.me;
   if (!me)
     return (
-      <div className="sp panel rv st-you">
-        <div className="pane-h"><span><b>whoami</b> your place</span></div>
-        <div className="pn-b">
-          <p>
-            Sign in to see your own place, the two members either side of you, and how far you are from the next tier.{' '}
-            <Link className="g uline" to="/signin">sign in</Link>
-          </p>
-        </div>
-      </div>
+      <section aria-labelledby="cp-you">
+        <h2 id="cp-you">Where you stand</h2>
+        <p className="cp-sub" style={{ marginBottom: 12 }}>Sign in to see your place, the members either side of you, and how far you are from the next tier.</p>
+        <Button to="/signin" variant="primary">Sign in</Button>
+      </section>
     );
-  const r = rankOf(me.rank);
+  const meeting = pointsOf(club, 'attend');
   const next = me.nextTier;
-  const tierName = me.tier >= 0 ? TIER_NAMES[me.tier] : 'no tier yet';
+  const r = rankOf(me.rank);
   return (
-    <div className="sp panel rv st-you">
-      <div className="pane-h">
-        <span><b>whoami</b> {first(me.name).toLowerCase()}, {d.label.toLowerCase()}</span>
-        <span className="hide-xs">you and two either side</span>
-      </div>
-      <div className="st-you-g">
-        <div className="st-me">
-          <div className="st-big"><b>#{me.place}</b><span>of {d.members}</span></div>
-          <div className="dline"><span>season points</span><span className="g">{me.points}</span></div>
-          <div className="dline"><span>tier</span><span style={{ color: me.tier >= 0 ? TIER_COL[me.tier] : 'var(--dim)' }}>{tierName}</span></div>
-          <div className="dline"><span>raffle tickets</span><span>{me.tickets || `none yet, ${d.tiers[0]} pts to enter`}</span></div>
-          <div className="dline"><span>rank</span><span style={{ color: r.color }}>{r.name}</span></div>
-          <p className="st-next">
+    <section aria-labelledby="cp-you">
+      <h2 id="cp-you">Where you stand</h2>
+      <div className="cp-you" style={{ marginTop: 14 }}>
+        <div>
+          <div className="cp-you-big"><b>#{me.place}</b><span>of {d.members} in {d.label}</span></div>
+          <div className="cp-you-facts">
+            <div><span>Season points</span><b>{me.points}</b></div>
+            <div><span>Tier</span><b style={{ color: me.tier >= 0 ? TIER_COL[me.tier] : undefined }}>{me.tier >= 0 ? TIER_NAMES[me.tier] : 'Not yet'}</b></div>
+            <div><span>Raffle tickets</span><b>{me.tickets || `none, ${d.tiers[0]} points to enter`}</b></div>
+            <div><span>Rank (all time)</span><b style={{ color: r.color }}>{r.name}</b></div>
+          </div>
+          <p className="cp-next">
             {next ? (
-              <><b className="g">{next.gap}</b> points to {TIER_NAMES[next.index]} ({next.min}).{meeting != null && ` One meeting is ${meeting}.`}</>
+              <><b style={{ color: "var(--gold)" }}>{next.gap}</b> points to {TIER_NAMES[next.index]}.{meeting != null && ` One meeting is ${meeting}.`}</>
             ) : (
-              <>Top tier reached. Every point is another raffle ticket.</>
+              'Top tier reached. Every point is another raffle ticket.'
             )}
           </p>
         </div>
-        <table className="rt" aria-label="Your place and your neighbours">
-          <thead>
-            <tr><th>#</th><th>member</th><th className="hide-xs">rank</th><th style={{ textAlign: 'right' }}>pts</th></tr>
-          </thead>
-          <tbody>
-            {me.window.map((m) => (
-              <tr key={m.id} className={m.you ? 'r sel' : 'r'} aria-current={m.you ? 'true' : undefined}>
-                <td className="n">{String(m.place).padStart(2, '0')}</td>
-                <td className="nm"><Link to={`/student/${m.id}`}>{m.you ? `${m.name} (you)` : m.name}</Link></td>
-                <td className="hide-xs" style={{ color: rankOf(m.rank).color }}>{rankOf(m.rank).name}</td>
-                <td className="pts">{m.points}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <ul className="cp-near" aria-label="You and the members either side">
+          {me.window.map((m) => (
+            <li key={m.id}>
+              <Link to={`/student/${m.id}`} className={m.you ? 'me' : ''} aria-current={m.you ? 'true' : undefined}>
+                <b>#{m.place}</b><span>{m.you ? `${m.name} (you)` : m.name}</span><b>{m.points}</b>
+              </Link>
+            </li>
+          ))}
+        </ul>
       </div>
-    </div>
-  );
-}
-
-/* --------------------------------- top five --------------------------------- */
-
-function Top5({ top, prize }) {
-  return (
-    <div className="top3 top5 rv">
-      {top.map((m, i) => {
-        const ti = tierIndex(rankOf(m.rank).min);
-        const t = TIERS[ti];
-        return (
-          <article key={m.id}>
-            <Link to={`/student/${m.id}`} className="st-cover" aria-label={`${m.name}, place ${m.place}, ${m.points} points`} />
-            <div className="tr1">
-              <div className="rk">{m.place}</div>
-              <Crest i={ti} cls="cr" />
-            </div>
-            <h3>{m.name}</h3>
-            <div className="pt">
-              <b><CountUp value={m.points} duration={1100} /></b> pts <span style={{ color: t.color }}>{t.name.toLowerCase()}</span>
-            </div>
-            <div className="meta">{i ? `${top[i - 1].points - m.points} behind #${top[i - 1].place}` : top[1] ? `${m.points - top[1].points} clear of #2` : 'only member so far'}</div>
-            {i === 0 && prize && <div className="prize">on track for {prize}</div>}
-          </article>
-        );
-      })}
-    </div>
+    </section>
   );
 }
 
@@ -262,34 +224,32 @@ function Top5({ top, prize }) {
 
 function Tiers({ d }) {
   const most = Math.max(1, d.counts.below, ...d.counts.tiers.map((t) => t.n));
-  const rows = [...d.counts.tiers.map((t, i) => ({ ...t, c: TIER_COL[i], label: `${t.min}+ pts` }))].reverse();
+  const cells = [
+    { name: 'Warming up', min: `under ${d.tiers[0]}`, n: d.counts.below, c: 'var(--line-2)' },
+    ...d.counts.tiers.map((t, i) => ({ name: t.name, min: `${t.min}+ points`, n: t.n, c: TIER_COL[i] })),
+  ];
   return (
-    <div className="sp panel rv">
-      <div className="pane-h">
-        <span><b>tiers.conf</b> {d.label.toLowerCase()}</span>
-        <span className="hide-xs">members per tier</span>
-      </div>
-      <ul className="st-tiers">
-        {rows.map((t) => (
-          <li key={t.name} style={{ '--c': t.c }}>
-            <span className="tn">{t.name}</span>
-            <span className="tm">{t.label}</span>
-            <span className="tb" aria-hidden="true"><i style={{ width: `${(t.n / most) * 100}%` }} /></span>
-            <span className="tc2">{t.n}</span>
-          </li>
+    <section aria-labelledby="cp-tiers">
+      <h2 id="cp-tiers">Tiers and the raffle</h2>
+      <p className="cp-sub">Reach {TIER_NAMES[0]} and every season point is a raffle ticket, so you do not have to finish first to win something.</p>
+      <div className="cp-tiers">
+        {cells.map((t) => (
+          <div key={t.name} style={{ '--c': t.c }}>
+            <b>{t.name}</b>
+            <small>{t.min}</small>
+            <strong>{t.n}</strong>
+            <i style={{ width: `${Math.max(4, (t.n / most) * 100)}%` }} aria-hidden="true" />
+          </div>
         ))}
-        <li style={{ '--c': 'var(--line2)' }}>
-          <span className="tn">Warming up</span>
-          <span className="tm">under {d.tiers[0]}</span>
-          <span className="tb" aria-hidden="true"><i style={{ width: `${(d.counts.below / most) * 100}%` }} /></span>
-          <span className="tc2">{d.counts.below}</span>
-        </li>
-      </ul>
-      <p className="st-raffle">
-        Raffle: <b>{d.raffle.entrants}</b> member{d.raffle.entrants === 1 ? '' : 's'} at {TIER_NAMES[0]} or above hold <b>{d.raffle.tickets}</b>{' '}
-        tickets, one per season point.{d.raffle.winner ? <> Drawn: <b className="g">{d.raffle.winner}</b>.</> : ' Drawn by an officer at the end of the season.'}
+      </div>
+      <p className="cp-raffle">
+        <Ticket size={22} weight="fill" aria-hidden="true" />
+        <span>
+          <b>{d.raffle.entrants}</b> member{d.raffle.entrants === 1 ? '' : 's'} hold <b>{d.raffle.tickets}</b> tickets.{' '}
+          {d.raffle.winner ? <>Drawn: <b style={{ color: "var(--gold)" }}>{d.raffle.winner}</b>.</> : 'An officer draws the winner at the end of the season.'}
+        </span>
       </p>
-    </div>
+    </section>
   );
 }
 
@@ -297,38 +257,33 @@ function Tiers({ d }) {
 
 function Squads({ d }) {
   return (
-    <div className="sp panel rv" style={{ '--d': 1 }}>
-      <div className="pane-h">
-        <span><b>squads</b> {d.squads.length}</span>
-        <span className="hide-xs">score = median member</span>
-      </div>
+    <section aria-labelledby="cp-squads">
+      <h2 id="cp-squads">Squads</h2>
+      <p className="cp-sub">
+        A squad scores its middle member&apos;s season points, so helping your newest member is the winning move.
+      </p>
       {d.squads.length ? (
-        <table className="rt" aria-label="Squad standings">
-          <thead>
-            <tr><th>#</th><th>squad</th><th style={{ textAlign: 'right' }}>size</th><th style={{ textAlign: 'right' }}>score</th></tr>
-          </thead>
-          <tbody>
-            {d.squads.map((s) => (
-              <tr key={s.id} className={s.mine ? 'r sel' : 'r'}>
-                <td className="n">{s.place}</td>
-                <td className="nm"><i className="st-dot" style={{ background: s.color }} aria-hidden="true" />{s.name}{s.mine ? ' (yours)' : ''}</td>
-                <td style={{ textAlign: 'right' }}>{s.size}</td>
-                <td className="pts">{s.score}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <ul className="cp-squads">
+          {d.squads.map((s) => (
+            <li key={s.id} className={`cp-squad${s.mine ? ' cp-squad--mine' : ''}`} style={{ '--c': s.color || 'var(--line-2)' }}>
+              <h3>{s.name}{s.mine ? ' (yours)' : ''}<span>#{s.place}</span></h3>
+              <strong>{s.score}</strong>
+              <small>squad score, {s.size} member{s.size === 1 ? '' : 's'}</small>
+            </li>
+          ))}
+        </ul>
       ) : (
-        <div className="pn-b"><p className="d">{d.season === 'all' ? 'Squads change every season. Pick a season to see them.' : 'No squads yet this season. Officers set them up.'}</p></div>
+        <p className="cp-note" style={{ marginTop: 10 }}>
+          {d.season === 'all' ? 'Squads change every season. Pick a season to see them.' : 'No squads yet this season. Officers set them up.'}
+        </p>
       )}
-      <p className="st-raffle">A squad scores its middle member&apos;s season points, so helping your newest member is the winning move.</p>
-    </div>
+    </section>
   );
 }
 
-/* --------------------------------- countdown --------------------------------- */
+/* --------------------------------- clock --------------------------------- */
 
-function Countdown({ end }) {
+function Clock({ end }) {
   const calc = () => {
     const s = Math.max(0, Math.floor((end - Date.now()) / 1e3));
     return [Math.floor(s / 86400), Math.floor(s / 3600) % 24, Math.floor(s / 60) % 60, s % 60];
@@ -340,13 +295,13 @@ function Countdown({ end }) {
   }, [end]);
   const pad = (n) => String(n).padStart(2, '0');
   return (
-    <div className="count sp" role="timer" aria-label="Time left in the season">
-      <span className="cl">season.close --in</span>
-      <div className="cd">
+    <div className="cp-clock" role="timer" aria-label="Time left in the season">
+      <span className="cp-clock-l">Season closes in</span>
+      <div className="cp-clock-d">
         <div><b>{v[0]}</b><small>days</small></div>
-        <div><b>{pad(v[1])}</b><small>hrs</small></div>
-        <div><b>{pad(v[2])}</b><small>min</small></div>
-        <div><b>{pad(v[3])}</b><small>sec</small></div>
+        <div><b>{pad(v[1])}</b><small>hours</small></div>
+        <div><b>{pad(v[2])}</b><small>minutes</small></div>
+        <div><b>{pad(v[3])}</b><small>seconds</small></div>
       </div>
     </div>
   );
@@ -406,22 +361,21 @@ function RankRace({ top, cum, season }) {
     setRead(`${shortDate(season, dd)}  ${top.map((m) => `${first(m.name)} ${cum(m.id, dd)}`).join('  ')}`);
   };
 
+  const txt = { fill: '#8f8973', fontSize: 12, fontFamily: 'JetBrains Mono' };
   return (
-    <div className="sp panel rv">
-      <div className="pane-h">
-        <span><b>rank_race.plot</b> top 5, {shortDate(season, 0)} to {shortDate(season, today)}</span>
-        <span className="hide-xs">cumulative points</span>
-      </div>
-      <div className="chart">
+    <section aria-labelledby="cp-race">
+      <h2 id="cp-race">The race</h2>
+      <p className="cp-sub">Cumulative points for the top five, {shortDate(season, 0)} to {shortDate(season, today)}.</p>
+      <div className="cp-chart">
         <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Line chart of cumulative points for the top five members">
           {ticks.map((v) => (
             <Fragment key={v}>
               <line x1={pl} x2={W - pr} y1={Y(v)} y2={Y(v)} stroke="rgba(255,255,255,.07)" strokeDasharray="2 4" />
-              <text x={pl - 8} y={Y(v) + 4} textAnchor="end" fill="#6b6754" fontSize="11" fontFamily="JetBrains Mono">{v}</text>
+              <text x={pl - 8} y={Y(v) + 4} textAnchor="end" {...txt}>{v}</text>
             </Fragment>
           ))}
           {months.map(([dd, l]) => (
-            <text key={dd} x={X(dd)} y={H - 8} fill="#6b6754" fontSize="11" fontFamily="JetBrains Mono" textAnchor="middle">{l}</text>
+            <text key={dd} x={X(dd)} y={H - 8} textAnchor="middle" {...txt}>{l}</text>
           ))}
           {top.map((m, i) => {
             const pts = days.map((dd) => [X(dd), Y(cum(m.id, dd))]);
@@ -445,16 +399,15 @@ function RankRace({ top, cum, season }) {
           <line y1={pt} y2={H - pb} x1={cursor == null ? 0 : X(cursor)} x2={cursor == null ? 0 : X(cursor)} stroke="rgba(255,194,14,.6)" strokeDasharray="3 3" opacity={cursor == null ? 0 : 1} />
           <rect x={pl} y="0" width={W - pl - pr} height={H} fill="transparent" onPointerMove={move} onPointerLeave={() => { setCursor(null); setRead(null); }} />
         </svg>
+        <div className="cp-read" aria-live="off">{read ?? 'Move across the chart to read any day.'}</div>
+        <div className="cp-legend">
+          {top.map((m, i) => (
+            <button key={m.id} type="button" style={{ '--c': COL[i] }} className={hl === i ? 'h' : ''} onMouseEnter={() => setHl(i)} onFocus={() => setHl(i)} onMouseLeave={() => setHl(null)} onBlur={() => setHl(null)}>
+              <i />{m.name}
+            </button>
+          ))}
+        </div>
       </div>
-      <div className="read" aria-live="off">{read ?? 'move across the chart to read any week'}</div>
-      <div className="legend">
-        {top.map((m, i) => (
-          <button key={m.id} style={{ '--c': COL[i] }} className={hl === i ? 'h' : ''} onMouseEnter={() => setHl(i)} onFocus={() => setHl(i)} onMouseLeave={() => setHl(null)} onBlur={() => setHl(null)}>
-            <i />{m.name}
-          </button>
-        ))}
-      </div>
-    </div>
+    </section>
   );
 }
-

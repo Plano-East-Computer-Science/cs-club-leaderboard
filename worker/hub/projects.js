@@ -172,6 +172,8 @@ projectsRouter.get('/portfolio/:id', async (c) => {
     points: me?.lifetime ?? 0,
     badges: q.quests.filter((x) => x.done).map((x) => x.title),
     since: user.created_at,
+    student_id: user.student_id, // the points record (a public page already) is linked from the merged profile
+    streak: stats.streak, // days in a row with a passed learning step
     meetings: rooms.n,
     courses: courses.map((x) => ({ ...x, complete: x.passed === x.steps })),
     projects: await withRepoStats(c.env.DB, projects),
