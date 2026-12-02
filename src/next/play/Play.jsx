@@ -129,7 +129,7 @@ export default function Play() {
               <span className="pl-card__blurb">{g.blurb}</span>
               <span className="pl-card__state">
                 {g.done ? (
-                  <><Check size={16} weight="bold" aria-hidden="true" /> Done, {g.score} pts</>
+                  <><Check size={16} weight="bold" aria-hidden="true" /> {g.lost ? 'Played' : 'Done'}, {g.score} pts</>
                 ) : (
                   <><PlayIcon size={14} weight="fill" aria-hidden="true" /> Play</>
                 )}

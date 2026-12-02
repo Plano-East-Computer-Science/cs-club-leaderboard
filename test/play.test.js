@@ -16,7 +16,7 @@ import { makeTestDb } from './d1-shim.js';
 import { signValue } from '../worker/auth.js';
 import { playRouter } from '../worker/hub/play.js';
 import {
-  GAMES, addDays, backfillOpen, bestStreakOf, gameStats, bitTargets, chicagoDate, dailyPicks, dateOpen, dayNumber, msToNextPuzzle, pointsFor, practicePicks, resultError, scoreGuess, shuffle, streakOf,
+  GAMES, addDays, backfillOpen, bestStreakOf, gameStats, bitTargets, chicagoDate, dailyPicks, dateOpen, dayNumber, lostGame, msToNextPuzzle, pointsFor, practicePicks, resultError, scoreGuess, shuffle, streakOf,
 } from '../shared/next/play/core.js';
 import { ANSWERS } from '../shared/next/play/words.js';
 import { ALLOWED, WORDS } from '../shared/next/play/dict.js';
@@ -309,6 +309,10 @@ assert.equal(k.wins, 3);
 assert.equal(k.current, 3, 'a loss still counts as a day played');
 assert.equal(k.best, 3);
 assert.deepEqual(k.dist.counts, [1, 1, 1, 0, 0, 0, 1], 'one each in 1, 2 and 3 guesses, one loss');
+assert.ok(lostGame('keyword', pointsFor('keyword', { won: false, guesses: 6 })), 'a lost Keyword is a loss');
+assert.ok(!lostGame('keyword', pointsFor('keyword', { won: true, guesses: 6 })), 'a six-guess win is not');
+assert.ok(lostGame('buckets', pointsFor('buckets', { won: false, found: 3 })) && !lostGame('buckets', pointsFor('buckets', { won: true, mistakes: 3 })));
+assert.ok(!lostGame('bits', 10), 'games with no loss never read as lost');
 assert.equal(bestStreakOf(['2026-11-01', '2026-11-02', '2026-11-05', '2026-11-06', '2026-11-07', '2026-11-07']), 3);
 assert.equal(bestStreakOf([]), 0);
 assert.equal(gameStats('bits', [row('bits', '2026-11-20', 80, null, 41_000), row('bits', '2026-11-19', 70, null, 52_000)], '2026-11-20').record.ms, 41_000);
