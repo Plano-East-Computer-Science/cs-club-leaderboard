@@ -22,6 +22,7 @@ import { PageHeader, Button, Pill, EmptyState, ErrorState, Skeleton, useToast } 
 import { driftInvite, INBOX_KINDS } from '../../../shared/hq.js';
 import { useLoad, timeAgo, dayLabel, inDays, CloseConfirm, copyText, useHq } from './bits.jsx';
 import { KIND_LABEL } from './Inbox.jsx';
+import LaunchChecklist from './LaunchChecklist.jsx';
 
 function Panel({ title, action, children, className }) {
   return (
@@ -294,6 +295,7 @@ export default function Home() {
       />
       {state.error && !d && <ErrorState onRetry={state.reload}>{state.error}</ErrorState>}
       {!d && !state.error && <HomeSkeleton />}
+      {d && <LaunchChecklist launch={d.launch} />}
       {d && (
         <div className="hq-home">
           <div className="hq-home__col">

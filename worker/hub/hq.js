@@ -20,6 +20,7 @@ import { getAllSettings } from '../db.js';
 import { seasonOf, seasonRange, POINT_LABELS } from '../../shared/points.js';
 import { chicagoDate } from '../../shared/daily.js';
 import { kindName } from '../../shared/planner.js';
+import { launchChecklist } from '../../shared/launch-checklist.js';
 import { INBOX_KINDS, readiness, nextWeekday, daysBetween, DIGEST_WEEKDAY, BACKUP_DAYS } from '../../shared/hq.js';
 
 export const hqAdminRouter = new Hono();
@@ -278,6 +279,26 @@ hqAdminRouter.get('/meetings/:code/tickets', async (c) => {
 
 /* ---------------------------------- home ---------------------------------- */
 
+/** The counts behind the launch checklist (shared/launch-checklist.js), one small query each. */
+export async function launchFacts(db, settings, now = new Date()) {
+  const n = async (sql, ...args) => (await one(db, sql, ...args))?.n ?? 0;
+  const set = (k) => String(settings[k] ?? '').trim();
+  return {
+    cycleRunning: (await n(`SELECT COUNT(*) AS n FROM cycles WHERE status IN ('open', 'demo')`)) > 0,
+    ideas: await n(`SELECT COUNT(*) AS n FROM ideas WHERE status != 'hidden'`),
+    projects: await n('SELECT COUNT(*) AS n FROM projects WHERE hidden = 0'),
+    competitions: await n('SELECT COUNT(*) AS n FROM competitions'),
+    competitionsUndated: await n(`SELECT COUNT(*) AS n FROM competitions WHERE status = 'upcoming' AND (event_date IS NULL OR event_date = '')`),
+    opportunities: await n(`SELECT COUNT(*) AS n FROM opportunities WHERE status = 'live'`),
+    opportunitiesUndated: await n(`SELECT COUNT(*) AS n FROM opportunities WHERE status = 'live' AND (deadline IS NULL OR deadline = '')`),
+    calendarLinked: Boolean(set('meetings_calendar_embed_url') || set('meetings_calendar_subscribe_url')),
+    classroomCode: Boolean(set('join_classroom_code')),
+    squads: await n('SELECT COUNT(*) AS n FROM squads WHERE season = ?', seasonOf(now)),
+    officers: await n('SELECT COUNT(*) AS n FROM officers'),
+    meetingTime: Boolean(set('meeting_time')),
+  };
+}
+
 hqAdminRouter.get('/home', async (c) => {
   const db = c.env.DB;
   const now = new Date();
@@ -316,6 +337,7 @@ hqAdminRouter.get('/home', async (c) => {
   return c.json({
     today,
     meeting,
+    launch: launchChecklist(await launchFacts(db, settings, now)),
     next,
     open,
     last: lastRow ? roomShape(lastRow) : null,

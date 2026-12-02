@@ -283,4 +283,32 @@ await check('dashboard: a started Arena rung comes back for an AI member', async
   assert.equal((await call('/me/dashboard', { cookie: ivy.cookie })).body.next.title, 'Tokenize a sentence');
 });
 
+await check('dashboard: three things use the next rung, the daily and the nearest tracker or saved deadline', async () => {
+  const zed = await addUser('Zed');
+  await call('/me/compass', { method: 'PUT', cookie: zed.cookie, body: { answers: ans({ fun: ['data'] }) } });
+  let t = (await call('/me/dashboard', { cookie: zed.cookie })).body.three;
+  assert.equal(t.length, 3, 'three lines even when every source is empty');
+  assert.equal(t[0].to, '/practice');
+  assert.equal(t[2].to, '/future');
+
+  await db.prepare(`INSERT INTO rungs (track, tier, ord, title, url) VALUES ('data', 'start', 1, 'Zed first rung', '/learn/x'), ('data', 'start', 2, 'Zed second rung', 'https://x.test/b')`).run();
+  const first = (await db.prepare(`SELECT id FROM rungs WHERE title = 'Zed first rung'`).first()).id;
+  const soon = new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10);
+  const later = new Date(Date.now() + 20 * 86_400_000).toISOString().slice(0, 10);
+  const item = (id, title, deadline, status = 'preparing') => JSON.stringify({ id, title, deadline, status });
+  await db.prepare('INSERT INTO future_tracker (user_id, id, data) VALUES (?, ?, ?)').bind(zed.id, 'tfar0001', item('tfar0001', 'Far one', later)).run();
+  await db.prepare('INSERT INTO future_tracker (user_id, id, data) VALUES (?, ?, ?)').bind(zed.id, 'tnear001', item('tnear001', 'Near one', soon)).run();
+  await db.prepare('INSERT INTO future_tracker (user_id, id, data) VALUES (?, ?, ?)').bind(zed.id, 'tdone001', item('tdone001', 'Decided', soon, 'result')).run();
+  t = (await call('/me/dashboard', { cookie: zed.cookie })).body.three;
+  assert.equal(t[0].title, 'Zed first rung');
+  assert.equal(t[2].title, 'Near one');
+  await db.prepare(`INSERT INTO rung_progress (user_id, rung_id, status) VALUES (?, ?, 'done')`).bind(zed.id, first).run();
+  t = (await call('/me/dashboard', { cookie: zed.cookie })).body.three;
+  assert.equal(t[0].title, 'Zed second rung');
+  assert.equal(t[0].external, true);
+  // Nobody else's tracker leaks in.
+  const other = (await call('/me/dashboard', { cookie: maya.cookie })).body.three;
+  assert.ok(!JSON.stringify(other).includes('Near one'));
+});
+
 console.log(`today: ${passed} checks passed`);
