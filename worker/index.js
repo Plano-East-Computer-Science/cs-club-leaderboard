@@ -15,6 +15,7 @@ import { runDigest } from './digest.js';
 import { mountHub } from './hub/index.js';
 import { runCodeforcesSync } from './hub/codeforces.js';
 import { refreshRepoStats } from './hub/github.js';
+import { refreshClubIssues } from './hub/club-repo.js';
 import { purgeDeleted } from './hub/safety.js';
 import { pruneHits } from './hub/ratelimit.js';
 import { autoCloseRooms } from './hub/rooms.js';
@@ -86,8 +87,8 @@ export default {
     // Dispatch on the cron expression in wrangler.toml; anything else is the weekly digest.
     if (event.cron === '0 * * * *') {
       ctx.waitUntil(
-        Promise.allSettled([runCodeforcesSync(env), refreshRepoStats(env), purgeDeleted(env.DB), pruneHits(env.DB), autoCloseRooms(env)]).then((rs) =>
-          rs.forEach((r, i) => console.log(['[codeforces]', '[github]', '[purge]', '[rate]', '[rooms]'][i], r.status === 'fulfilled' ? JSON.stringify(r.value) : r.reason))
+        Promise.allSettled([runCodeforcesSync(env), refreshRepoStats(env), purgeDeleted(env.DB), pruneHits(env.DB), autoCloseRooms(env), refreshClubIssues(env)]).then((rs) =>
+          rs.forEach((r, i) => console.log(['[codeforces]', '[github]', '[purge]', '[rate]', '[rooms]', '[club-issues]'][i], r.status === 'fulfilled' ? JSON.stringify(r.value) : r.reason))
         )
       );
       return;

@@ -15,6 +15,7 @@ import { useApi } from '../lib/ui.js';
 import { useClub } from '../lib/club.js';
 import { whenLabel } from '../../shared/planner.js';
 import { daysUntil } from '../lib/format.js';
+import { KeywordTaste } from './PlayTaste.jsx';
 import {
   Button,
   Tabs,
@@ -135,7 +136,8 @@ export default function FrontDoor() {
             <h1 className="ui-display-xl">The computer science club at Plano East</h1>
             <p className="fd-lead">Contests, projects, AI, data and cyber. We meet every week, and you can practice here any time.</p>
             <div className="fd-cta">
-              <Button to="/signin" variant="primary" size="lg">Create your account</Button>
+              <Button to="/play/keyword" variant="primary" size="lg">Play today's Keyword</Button>
+              <Button to="/signin" variant="secondary" size="lg">Create your account</Button>
               <Button to="/signin" variant="ghost" size="lg">Sign in</Button>
               <Button to="/start" variant="ghost" size="lg">New to coding? Start here</Button>
             </div>
@@ -154,6 +156,7 @@ export default function FrontDoor() {
             ) : (
               <div className="ui-card"><Skeleton kind="title" /><Skeleton kind="line" /></div>
             )}
+            <KeywordTaste />
           </div>
         </div>
       </section>

@@ -1,0 +1,29 @@
+/* Launch G1: front door Keyword card, Today play row, Build club project, HQ club project field. Prefixes g1-, hq-cp. */
+.g1-kw{display:grid;gap:12px;margin-top:16px}
+.g1-kw .ui-btn{justify-self:start}
+.g1-kw__board{display:grid;gap:6px;max-width:260px}
+.g1-kw__row{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.g1-tile{display:grid;place-items:center;aspect-ratio:1;border-radius:6px;font:700 16px var(--sans);color:#fff;border:2px solid var(--line)}
+.g1-tile--hit{background:#22b45f;border-color:#22b45f}
+.g1-tile--near{background:#c98f0a;border-color:#c98f0a}
+.g1-tile--miss{background:#4a4636;border-color:#4a4636}
+
+.g1-play{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:12px;min-height:56px;padding:10px 16px;margin-bottom:20px;border:1px solid var(--line);border-radius:var(--r);background:var(--s1);color:var(--t1);text-decoration:none}
+.g1-play:hover{border-color:var(--t2)}
+.g1-play__t{font-weight:600}
+.g1-play__m{font-size:14px;color:var(--t2)}
+@media(max-width:560px){
+  .g1-play{grid-template-columns:auto minmax(0,1fr) auto}
+  .g1-play__m{grid-column:2/3;grid-row:2}
+}
+
+.g1-issues{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.g1-issue{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;min-height:56px;padding:12px 16px;border:1px solid var(--line);border-radius:var(--r);background:var(--s1);color:var(--t1);text-decoration:none}
+.g1-issue:hover{border-color:var(--t2)}
+.g1-issue__t{font-weight:500;overflow-wrap:anywhere}
+.g1-issue__l{grid-column:1;display:flex;flex-wrap:wrap;gap:6px}
+.g1-issue svg{grid-column:2;grid-row:1/3;color:var(--t2)}
+.g1-issue__lab{padding:2px 8px;border:1px solid var(--line);border-radius:999px;font-size:12px;color:var(--t2)}
+
+.hq-cp{display:grid;gap:12px;max-width:480px;margin-top:12px}
+.hq-cp .ui-btn{justify-self:start}

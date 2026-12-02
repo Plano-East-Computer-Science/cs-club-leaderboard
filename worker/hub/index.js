@@ -54,6 +54,7 @@ import { liveRouter, liveAdminRouter } from './live.js';
 import { learnNextRouter } from './learn-next.js';
 
 import { playRouter } from './play.js';
+import { clubRepoRouter, clubRepoAdminRouter } from './club-repo.js'; // Launch G1
 
 export { Room } from './room-do.js';
 
@@ -92,6 +93,7 @@ hubAdmin.route('/', alumniAdminRouter);
 hubAdmin.route('/', mentorsAdminRouter); // F3
 hubAdmin.route('/', quantAdminRouter);
 hubAdmin.route('/', hqAdminRouter); // Wave 5: Officer HQ read-only summaries
+hubAdmin.route('/', clubRepoAdminRouter); // Launch G1: club project repo
 hubAdmin.route('/', liveAdminRouter); // Wave 6: speaker link, early questions
 
 /** Call BEFORE the catch-all `/api` and static handlers. */
@@ -123,6 +125,7 @@ export function mountHub(app) {
   app.route('/api', recordsRouter);
   app.route('/api', portfolioRouter);
   app.route('/api', cyclesRouter);
+  app.route('/api', clubRepoRouter);
   app.route('/api', teamPostsRouter);
   app.route('/api', competeRouter);
   app.route('/api', savedRouter);
