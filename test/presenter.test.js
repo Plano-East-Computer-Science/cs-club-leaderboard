@@ -178,6 +178,30 @@ const last = (ws) => ws.sent.at(-1);
   assert.equal(last(screen).frozen, false);
   assert.equal(last(screen).ended, true, 'ending the room shows the goodbye screen even if it was held');
   ok('ending the room releases blackout and freeze');
+
+  assert.equal(last(host).session.endsAt, 0, 'the block clock stops');
+  const cur = room.s.session.cur;
+  const sentBefore = host.sent.length;
+  await msg(host, { t: 'block_next' });
+  await msg(host, { t: 'block_time', minutes: 5 });
+  assert.equal(room.s.session.cur, cur, 'no more blocks after the end');
+  assert.equal(room.s.session.endsAt, 0, 'no more time after the end');
+  assert.ok(host.sent.slice(sentBefore).every((m) => m.t === 'notice'), 'controls get a notice, not a new state');
+  await msg(host, { t: 'end' }); // a second End is a no-op
+  assert.equal(host.sent.length, sentBefore + 2);
+  ok('an ended room stops its clock and refuses live controls');
+}
+
+/* ------------------------- closed elsewhere (HQ or cron) ------------------------ */
+{
+  const r2 = new Room(makeCtx([]), { DB: db });
+  await new Promise((r) => setTimeout(r, 0));
+  r2.s.session = S.newSession({ template: 'build' });
+  r2.s.session.endsAt = Date.now() + 60_000;
+  await r2.end();
+  assert.equal(r2.s.ended, true);
+  assert.equal(r2.s.session.endsAt, 0);
+  ok('end() closes a room the console never ended (the Worker sends x-closed on connect)');
 }
 
 console.log(`presenter: ${passed} checks passed`);

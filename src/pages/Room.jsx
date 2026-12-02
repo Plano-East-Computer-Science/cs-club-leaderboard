@@ -329,23 +329,26 @@ function InRoom({ code }) {
             room {code}
             {state?.session.kind === 'dropin' ? ', drop-in' : block ? `, ${state.session.cur + 1} of ${state.session.blocks.length}` : ''}
           </p>
-          <h1 className="display truncate text-3xl font-extrabold">{state?.session.kind === 'dropin' ? 'Panther Pause' : block?.title ?? 'Starting soon'}</h1>
+          <h1 className="display truncate text-3xl font-extrabold">{state?.ended ? 'Meeting ended' : state?.session.kind === 'dropin' ? 'Panther Pause' : block?.title ?? 'Starting soon'}</h1>
           <p className="mono text-xs" role="status" style={{ color: 'var(--ink-soft)' }}>
             {status === 'open' ? `${state?.here ?? 0} here` : status === 'connecting' ? 'Connecting...' : 'Reconnecting...'}
           </p>
         </div>
-        {state && !(block?.type === 'contest' && state.contest) && !(block?.type === 'play' && state.play?.phase === 'live') && <BlockTimer session={state.session} skew={skew} />}
+        {state && !state.ended && !(block?.type === 'contest' && state.contest) && !(block?.type === 'play' && state.play?.phase === 'live') && <BlockTimer session={state.session} skew={skew} />}
       </header>
 
       {!state ? (
         <Spinner label="Joining" />
       ) : state.ended ? (
         <div className="card p-6">
-          <h2 className="display text-2xl font-bold">Room closed</h2>
+          <h2 className="display text-2xl font-bold">Thanks for coming</h2>
           <p className="mt-2 text-sm" style={{ color: 'var(--ink-soft)' }}>
             {state.exit ? 'Your attendance and the bonus are paid. Thanks for coming.' : 'Your attendance is paid. Thanks for coming.'}
           </p>
-          <Link className="btn btn-ghost mt-5" to="/" style={{ textDecoration: 'none' }}>Back to the club</Link>
+          <div className="mt-5 flex flex-wrap gap-2">
+            <Link className="btn btn-primary" to={`/recap/${code}`} style={{ textDecoration: 'none' }}>See the recap</Link>
+            <Link className="btn btn-ghost" to="/" style={{ textDecoration: 'none' }}>Back to the club</Link>
+          </div>
         </div>
       ) : (
         <div className="grid gap-5">

@@ -53,7 +53,7 @@ export function usePresenterKeys(state, send) {
       const el = e.target instanceof Element ? e.target : null;
       if (el?.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])')) return;
       const st = latest.current;
-      if (!st) return;
+      if (!st || st.ended) return;
       const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
       let m = null;
       if (k === ' ' || k === 'ArrowRight') {

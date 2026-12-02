@@ -315,9 +315,9 @@ export default function Projector({ state, code, skew, tok }) {
     <div className="lp-proj">
       <header className="lp-top">
         <p className="lp-top__where">
-          {dropin ? 'Drop-in' : block ? <>{BLOCK_LABEL[block.type]} <span className="lp-dim">{sess.cur + 1} of {sess.blocks.length}</span></> : 'Starting soon'}
+          {state.ended ? 'Meeting ended' : dropin ? 'Drop-in' : block ? <>{BLOCK_LABEL[block.type]} <span className="lp-dim">{sess.cur + 1} of {sess.blocks.length}</span></> : 'Starting soon'}
         </p>
-        {(block || dropin) && <JoinChip code={code} tok={tok} />}
+        {(block || dropin) && !state.ended && <JoinChip code={code} tok={tok} />}
         {c && <Clock until={c.until} label={c.label} skew={skew} />}
       </header>
       <main className="lp-main">{body}</main>

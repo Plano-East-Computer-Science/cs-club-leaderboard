@@ -372,6 +372,7 @@ roomsRouter.get('/rooms/:code/ws', async (c) => {
   headers.set('x-code', code); // the room records duel results and artifacts under it
   headers.set('x-kind', room.kind || 'meeting');
   headers.set('x-template', room.template || 'build');
+  if (room.closed_at) headers.set('x-closed', '1'); // closed from HQ or the cron: the room ends for the console too
   headers.set('x-minutes', String(room.minutes ?? '')); // V3-A: which length of the template
   // G1: a planned session's blocks (already validated when saved) are the room's run-of-show.
   const planned = await c.env.DB.prepare('SELECT blocks, date FROM planned_sessions WHERE room_code = ?').bind(code).first();
