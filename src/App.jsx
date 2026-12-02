@@ -54,6 +54,9 @@ import { oldOfficerTarget } from '../shared/hq.js';
 
 // V3-C: try-it page for the editor; lazy so the editor bundle stays off other pages.
 const EditorLab = lazy(() => import('./pages/EditorLab.jsx'));
+// AP CSA Learn: lessons are big data, so the map and player load on demand.
+const LearnCourse = lazy(() => import('./next/learn/CourseMap.jsx'));
+const LearnPlayer = lazy(() => import('./next/learn/Player.jsx'));
 // Wave 5: Officer HQ. Lazy, so members never download the officer screens.
 const Hq = lazy(() => import('./pages/hq/Hq.jsx'));
 // Play: daily coding games. Lazy, so the word lists load only on the games.
@@ -195,7 +198,6 @@ function Shell() {
           <Route path="/build/reviews/:id" element={<Reviews />} />
           <Route element={<HubLayout />}>
             <Route path="/p/:slug" element={<Problem />} />
-            <Route path="/learn" element={<Learn />} />
             <Route path="/learn/:slug" element={<Course />} />
             <Route path="/signin" element={<SignIn />} />
             <Route path="/room" element={<Room />} />
@@ -211,7 +213,11 @@ function Shell() {
             <Route path="/officers/apply" element={<OfficerApply />} />
             <Route path="/verify/:code" element={<Verify />} />
           </Route>
-          <Route path="/lab/editor" element={<Suspense fallback={null}><EditorLab /></Suspense>} />
+          {/* Learn: the catalog and AP CSA live outside HubLayout (they use the ui kit). /learn/ap-csa beats /learn/:slug. */}
+          <Route path="/learn" element={<Learn />} />
+          <Route path="/learn/ap-csa" element={<Suspense fallback={null}><LearnCourse course="apcsa" /></Suspense>} />
+          <Route path="/learn/ap-csa/:lesson" element={<Suspense fallback={null}><LearnPlayer course="apcsa" /></Suspense>} />
+          <Route path="/lab/editor"element={<Suspense fallback={null}><EditorLab /></Suspense>} />
           <Route path="/hq/*" element={<Suspense fallback={<div className="ui-page"><SkeletonList rows={5} label="Loading HQ" /></div>}><Hq /></Suspense>} />
           {/* The old officer console: every screen id lands on its place in HQ (shared/hq.js). */}
           <Route path="/officer" element={<OldOfficer />} />
