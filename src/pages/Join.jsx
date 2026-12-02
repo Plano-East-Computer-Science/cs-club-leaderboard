@@ -38,7 +38,7 @@ export default function Join() {
           <>
             {/* Older page text ends with its own "see the Curriculum page" clause; the linked sentence below replaces it. */}
             {(settings.join_intro || 'No experience needed. Beginners and returning competitors are both covered.').replace(/\s*-*\s*see the curriculum page[^.]*\./i, '.')} See the{' '}
-            <Link className="g uline" to="/curriculum">Curriculum</Link> page for what that looks like week to week.
+            <Link className="g uline" to="/practice">Practice</Link> page for what that looks like week to week.
           </>
         }
         kv={
@@ -113,8 +113,8 @@ export default function Join() {
             <section className="pn">
               <div className="pane-h"><span><b>next.txt</b> while you wait</span></div>
               <ul className="ul" style={{ padding: '6px 18px 10px' }}>
-                <li><Link className="g" to="/curriculum">Curriculum</Link> : what the weeks look like</li>
-                <li><Link className="g" to="/puzzles">Puzzles</Link> : try the Problem of the Week</li>
+                <li><Link className="g" to="/practice">Practice</Link> : problems and lessons by track</li>
+                <li><Link className="g" to="/play">Play</Link> : the daily puzzles</li>
                 <li><Link className="g" to="/standings">Standings</Link> : see how points work in practice</li>
                 <li><Link className="g" to="/about">About</Link> : officers and meeting details</li>
               </ul>

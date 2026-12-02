@@ -6,7 +6,7 @@
  * src/pages/officer/Planner.jsx; the ideas board status lives here too.
  */
 import { useState } from 'react';
-import { Routes, Route, useNavigate, useParams, Link } from 'react-router-dom';
+import { Routes, Route, useNavigate, useParams, useSearchParams, Link } from 'react-router-dom';
 import { Plus, Lightning, ArrowLeft, DotsThree, Trash, CalendarPlus } from '@phosphor-icons/react';
 import { api } from '../../lib/api.js';
 import { PageHeader, Button, Pill, EmptyState, Field, Dialog, Menu, useToast } from '../../ui/index.js';
@@ -14,6 +14,8 @@ import { TEMPLATES, LENGTHS, DEFAULT_LENGTH } from '../../../shared/session-temp
 import { kindName } from '../../../shared/planner.js';
 import { nextWeekday } from '../../../shared/hq.js';
 import { PlanEditor, blankPlan } from '../officer/Planner.jsx';
+import { KitList, KitPage, Playbook, kitPlan } from './Kits.jsx';
+import { formatById } from '../../../shared/club/formats.js';
 import { useLoad, Loaded, HqTabs, timeAgo, dayLabel, CloseConfirm } from './bits.jsx';
 
 const DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
@@ -232,6 +234,8 @@ function Timeline({ planner, meetings }) {
 function Editor({ planner, meetings }) {
   const { id } = useParams();
   const navigate = useNavigate();
+  const [search] = useSearchParams();
+  const kit = formatById(search.get('kit'));
   const back = () => navigate('/hq/meetings');
   return (
     <>
@@ -241,7 +245,9 @@ function Editor({ planner, meetings }) {
     />
     <Loaded state={planner} rows={4} label="Loading the plan">
       {(pd) => {
-        const plan = id === 'new' ? blankPlan(nextWeekday(pd.today, Math.max(0, DAYS.indexOf(String(meetings.data?.meetingDay ?? 'wednesday').toLowerCase())))) : pd.plans.find((p) => String(p.id) === id);
+        const base = id === 'new' ? blankPlan(nextWeekday(pd.today, Math.max(0, DAYS.indexOf(String(meetings.data?.meetingDay ?? 'wednesday').toLowerCase())))) : pd.plans.find((p) => String(p.id) === id);
+        const kitDate = /^\d{4}-\d{2}-\d{2}$/.test(search.get('date') ?? '') ? search.get('date') : base?.date;
+        const plan = id === 'new' && kit ? kitPlan(kit, kitDate) : base;
         if (!plan) return <EmptyState action={<Button to="/hq/meetings">Back to meetings</Button>}>That plan is gone or was already held.</EmptyState>;
         if (plan.roomCode) return <EmptyState action={<Button to={`/host/${plan.roomCode}`}>Open room {plan.roomCode}</Button>}>This meeting already has a room, so its plan is locked.</EmptyState>;
         return (
@@ -318,7 +324,7 @@ export default function Meetings() {
       <Button variant="primary" icon={Plus} to="/hq/meetings/plan/new">Plan a meeting</Button>
     </>
   );
-  const tabs = <HqTabs label="Meetings" items={[{ to: '/hq/meetings', label: 'Timeline', end: true }, { to: '/hq/meetings/ideas', label: 'Ideas board' }]} />;
+  const tabs = <HqTabs label="Meetings" items={[{ to: '/hq/meetings', label: 'Timeline', end: true }, { to: '/hq/meetings/kits', label: 'Kits' }, { to: '/hq/meetings/playbook', label: 'Playbook' }, { to: '/hq/meetings/ideas', label: 'Ideas board' }]} />;
   return (
     <Routes>
       <Route
@@ -338,6 +344,36 @@ export default function Meetings() {
             <PageHeader title="Meetings" subtitle="What members asked for. Plan it, then mark it done." actions={actions} />
             {tabs}
             <Ideas />
+          </>
+        }
+      />
+      <Route
+        path="kits"
+        element={
+          <>
+            <PageHeader title="Meetings" subtitle="Ten ways to run a meeting, each with a script, prep dates and an announcement." actions={actions} />
+            {tabs}
+            <KitList />
+          </>
+        }
+      />
+      <Route
+        path="kits/:id"
+        element={
+          <>
+            <PageHeader title="Meetings" subtitle="A kit fills the plan editor so the room opens with the agenda loaded." actions={actions} />
+            {tabs}
+            <KitPage />
+          </>
+        }
+      />
+      <Route
+        path="playbook"
+        element={
+          <>
+            <PageHeader title="Meetings" subtitle="The officer playbook: the weekly rhythm, growing the club, handing it on." actions={actions} />
+            {tabs}
+            <Playbook />
           </>
         }
       />

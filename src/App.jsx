@@ -7,10 +7,8 @@ import Leaderboard from './pages/Leaderboard.jsx';
 import Student from './pages/Student.jsx';
 import Opportunities from './pages/Opportunities.jsx';
 import CalendarPage from './pages/Calendar.jsx';
-import Curriculum from './pages/Curriculum.jsx';
 import Competitions from './pages/Competitions.jsx';
 import Competition from './pages/Competition.jsx';
-import Puzzles from './pages/Puzzles.jsx';
 import Cyber from './pages/Cyber.jsx';
 import Join from './pages/Join.jsx';
 import About from './pages/About.jsx';
@@ -44,7 +42,6 @@ import Parents from './pages/Parents.jsx';
 import Archive from './pages/Archive.jsx';
 import OfficerApply from './pages/OfficerApply.jsx';
 import Verify from './pages/Verify.jsx';
-import Research from './pages/Research.jsx';
 import Alumni from './pages/Alumni.jsx';
 import Me from './pages/Me.jsx';
 import { Boot, Snow } from './components/Chrome.jsx';
@@ -53,7 +50,6 @@ import { AppShell, NavTabs, EmptyState, Button, SkeletonList } from './ui/index.
 import { oldOfficerTarget } from '../shared/hq.js';
 
 // V3-C: try-it page for the editor; lazy so the editor bundle stays off other pages.
-const EditorLab = lazy(() => import('./pages/EditorLab.jsx'));
 // Wave 5: Officer HQ. Lazy, so members never download the officer screens.
 const Hq = lazy(() => import('./pages/hq/Hq.jsx'));
 // Play: daily coding games. Lazy, so the word lists load only on the games.
@@ -168,18 +164,18 @@ function Shell() {
           <Route path="/me" element={<Me />} />
           <Route path="/recap/:code" element={<Recap />} />
           <Route path="/student/:id" element={<Student />} />
-          <Route path="/curriculum" element={<Curriculum />} />
+          <Route path="/curriculum" element={<Moved to="/practice" />} />
           <Route path="/competitions/:id" element={<Competition />} />
-          <Route path="/puzzles" element={<Puzzles />} />
+          <Route path="/puzzles" element={<Moved to="/play" />} />
           <Route path="/join" element={<Join />} />
           <Route path="/about" element={<About />} />
           <Route path="/cyber" element={<Cyber />} />
           <Route path="/quests" element={<Quests />} />
           <Route path="/ideas" element={<Ideas />} />
-          <Route path="/research" element={<Research />} />
+          <Route path="/research" element={<Moved to="/opportunities" />} />
           <Route path="/alumni" element={<Alumni />} />
           <Route path="/daily" element={<Daily />} />
-          <Route path="/arena" element={<Arena />} />
+          <Route path="/arena" element={<Moved to="/practice" />} />
           <Route path="/arena/ctf" element={<Ctf />} />
           <Route path="/arena/data" element={<DataArena />} />
           <Route path="/arena/data/:id" element={<DataChallenge />} />
@@ -211,7 +207,6 @@ function Shell() {
             <Route path="/officers/apply" element={<OfficerApply />} />
             <Route path="/verify/:code" element={<Verify />} />
           </Route>
-          <Route path="/lab/editor" element={<Suspense fallback={null}><EditorLab /></Suspense>} />
           <Route path="/hq/*" element={<Suspense fallback={<div className="ui-page"><SkeletonList rows={5} label="Loading HQ" /></div>}><Hq /></Suspense>} />
           {/* The old officer console: every screen id lands on its place in HQ (shared/hq.js). */}
           <Route path="/officer" element={<OldOfficer />} />

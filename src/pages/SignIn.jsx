@@ -359,7 +359,7 @@ function Account({ user, refresh, signOut }) {
         <Link className="btn btn-primary" to="/room" style={{ textDecoration: 'none' }}>
           Join a live room
         </Link>
-        <Link className="btn btn-ghost" to="/arena" style={{ textDecoration: 'none' }}>
+        <Link className="btn btn-ghost" to="/practice" style={{ textDecoration: 'none' }}>
           Arena
         </Link>
         <Link className="btn btn-ghost" to="/projects" style={{ textDecoration: 'none' }}>

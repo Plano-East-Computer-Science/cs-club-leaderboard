@@ -347,7 +347,7 @@ export default function Quant() {
           <p className="qt-banner" role="note">
             <b>This is a game.</b> Prices are synthetic (made up by a random generator), tickers are invented, no real money is involved, and nothing here is investment advice.
           </p>
-          <p className="ar-note" style={{ marginBottom: 14 }}><Link className="uline" to="/arena">Back to the board</Link></p>
+          <p className="ar-note" style={{ marginBottom: 14 }}><Link className="uline" to="/practice">Back to the board</Link></p>
           <div className="dt-grid">
             <div className="dt-main">
               <div className="pn sp rv">
