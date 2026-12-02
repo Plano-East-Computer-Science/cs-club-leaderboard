@@ -232,3 +232,34 @@
 /* ============================ host: planned duel pack ============================ */
 .duel-planned{display:grid;gap:8px;border:1px solid var(--gold);background:rgb(255 194 14 / .06);padding:16px}
 .duel-planned__go{justify-content:center;padding:.9rem;font-size:16px}
+
+/* ============================ Launch B1: presenter mode ============================ */
+/* projector: the whole display, not the site's 1200px column; lobby wall, countdown, blackout */
+.hub:has(.lp-proj){max-width:none;padding:0}
+.lp-black{position:fixed;inset:0;background:#000;cursor:none}
+.lp-arrive{display:grid;gap:clamp(12px,2vh,24px);align-content:start}
+.lp-countdown{display:block;font:800 clamp(80px,8vw,150px)/1 var(--disp);font-variant-numeric:tabular-nums;color:var(--gold)}
+.lp-meta b{font-size:1.3em;margin-right:.25em}
+.lp-wall{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:10px 14px;max-height:46vh;overflow:hidden;align-content:flex-start}
+.lp-wall li{font:600 clamp(26px,2.2vw,42px)/1.1 var(--sans);color:var(--t1);border:1px solid var(--line-2);padding:6px 16px;animation:lp-pop .5s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes lp-pop{from{transform:scale(.4);opacity:0}}
+@media (prefers-reduced-motion:reduce){.lp-wall li{animation:none}}
+
+/* console: thumbnail, controls, keyboard legend, exit ticket */
+.pr-panel,.pr-ticket{display:grid;gap:12px;padding:20px}
+.pr-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px}
+.pr-row--start{justify-content:flex-start}
+.pr-row .field{flex:1 1 14rem;width:auto}
+.pr-h{font:700 16px/1.2 var(--sans);margin:0}
+.pr-state{font-size:13px;color:var(--mute);border:1px solid var(--line);padding:2px 8px}
+.pr-state.is-held{color:var(--gold);border-color:var(--gold)}
+.pr-thumb{position:relative;aspect-ratio:16/9;overflow:hidden;border:1px solid var(--line);background:#000}
+.pr-thumb iframe{position:absolute;top:0;left:0;width:1920px;height:1080px;border:0;transform-origin:0 0;pointer-events:none}
+.pr-row .btn[aria-pressed="true"]{border-color:var(--gold);color:var(--gold)}
+.pr-keys{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(9.5rem,1fr));gap:6px 12px;font-size:13px;color:var(--dim)}
+.pr-keys li{display:flex;align-items:center;gap:8px}
+.pr-keys kbd{display:inline-block;min-width:1.6em;margin-right:3px;padding:1px 6px;border:1px solid var(--line);border-bottom-width:2px;font:600 12px/1.4 var(--sans);text-align:center}
+.pr-hint{border:1px solid var(--gold);padding:10px 14px;font-size:14px}
+.pr-answers{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:20rem;overflow:auto;font-size:14px}
+.pr-answers li{border-bottom:1px solid var(--line);padding-bottom:6px}
+.pr-answers b{margin-right:6px}

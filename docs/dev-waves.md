@@ -195,3 +195,18 @@ Test on dev:
 5. HQ > Meetings > Kits: pick the speaker kit, "Plan from this kit", the plan fills.
 
 Roll back: revert any one PR. New tables stay, unused.
+
+## Wave 10: launch wave B (2026-12-02)
+
+| PR | What |
+| --- | --- |
+| Play | First sign-in keeps every game you played before the account; a game started on one device continues on another; a stats page per game; a share image; the weekly board is public with first names. Practice rounds say they are not saved. New table `play_states`. |
+| Practice | The Practice door is a trail: one "next up" step with time and points, each track drawn as done, current and ahead, "N members solved this", and cards for Daily, AP CSA, courses, CTF, Data and Quant. |
+| Presenter | Meetings built around the teacher PC's two monitors: "Present on projector" opens the projector full screen on the other monitor; the console shows what the room sees; Blackout and Freeze; keys Space, B, F, R, T; a check-in lobby with a countdown and names popping in; an exit ticket at Close, saved per meeting and listed in HQ Meetings, never on the projector with names. New table `exit_tickets`. |
+
+Test on dev:
+1. Play signed out: play Keyword, then sign in; the result and streak are still there. Open Your stats.
+2. Practice: the next-up card and trail for each track; signed in, mark a step done.
+3. Meeting on the teacher PC (two monitors, Chrome): open a room, Present on projector, allow window placement. Try B, F, Space. Check in from a phone: the name pops on the lobby wall. At Close, answer the exit ticket on the phone; it shows in the console and later in HQ Meetings.
+
+Roll back: revert any one PR. New tables stay, unused.
