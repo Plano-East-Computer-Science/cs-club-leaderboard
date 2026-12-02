@@ -1,0 +1,13 @@
+/* Today: your three things this week. Prefix `tt`. */
+.tt{list-style:none;margin:0 0 28px;padding:0;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--s1)}
+.tt__row{display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;gap:14px;padding:14px 16px}
+.tt__row+.tt__row{border-top:1px solid var(--line)}
+.tt__n{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--s2,var(--line));color:var(--t2);font:600 14px var(--sans)}
+.tt__row--done .tt__n{background:none;color:var(--ok)}
+.tt__title{margin:0;color:var(--t1);font-weight:500;overflow-wrap:anywhere}
+.tt__meta{margin:2px 0 0;font-size:13px;color:var(--t2)}
+.tt__meta--soon{color:var(--need)}
+@media(max-width:560px){
+  .tt__row{grid-template-columns:28px minmax(0,1fr);row-gap:10px}
+  .tt__row .ui-btn{grid-column:2;justify-self:start}
+}

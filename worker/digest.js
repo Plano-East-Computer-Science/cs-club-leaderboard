@@ -17,9 +17,10 @@ import { seasonOf, groupLabels } from '../shared/points.js';
 import { nextPublicPlan } from './hub/planner.js';
 import { whenLabel } from '../shared/planner.js';
 import { sendEmail, esc, unsubscribeHeaders, emailEnabled } from './email.js';
+import { upcoming, todayIn } from '../shared/next/future/tracker.js';
 
 const DEADLINE_WINDOW_DAYS = 14;
-const MINE_WINDOW_DAYS = 30;
+const MINE_WINDOW_DAYS = 14;
 /** First run has no "last send" to measure from, so it looks back a week. */
 const DEFAULT_LOOKBACK_DAYS = 7;
 
@@ -74,23 +75,49 @@ export function groupPoints(rows) {
 }
 
 /**
- * E2: the deadlines one reader marked "I'm doing this", matched by email to
- * their club account. A section added per recipient inside the existing
- * one-send-per-address loop, so it costs one small query each. It never
- * decides whether an email goes out (see buildDigest), only what is in it.
+ * E2 and Launch D1: what one reader has coming up in the next two weeks. Two
+ * sources, matched by email to their club account: opportunities they marked
+ * "I'm doing this", and items in their own Future tracker (decided ones left
+ * out). A section added per recipient inside the existing one-send-per-address
+ * loop. It never decides whether an email goes out (see buildDigest), only
+ * what is in it. Returns [{ title, url, deadline }], soonest first.
  */
-export async function myDeadlines(db, email) {
-  return (
+export async function myDeadlines(db, email, now = new Date()) {
+  const saved = (
     await db
       .prepare(
         `SELECT o.title, o.url, o.deadline FROM opportunity_interest i
          JOIN users u ON u.id = i.user_id JOIN opportunities o ON o.id = i.opportunity_id
-         WHERE lower(u.email) = lower(?) AND o.status = 'live' AND o.deadline >= date('now') AND o.deadline <= date('now', ?)
+         WHERE lower(u.email) = lower(?) AND u.deleted_at IS NULL AND o.status = 'live' AND o.deadline >= date('now') AND o.deadline <= date('now', ?)
          ORDER BY o.deadline`
       )
       .bind(email, `+${MINE_WINDOW_DAYS} days`)
       .all()
   ).results;
+  const rows = (
+    await db
+      .prepare(
+        `SELECT t.data FROM future_tracker t JOIN users u ON u.id = t.user_id
+         WHERE lower(u.email) = lower(?) AND u.deleted_at IS NULL`
+      )
+      .bind(email)
+      .all()
+  ).results;
+  const tracked = [];
+  for (const r of rows) {
+    try {
+      const t = JSON.parse(r.data);
+      tracked.push({ title: String(t.title ?? ''), url: /^https?:\/\//i.test(t.url ?? '') ? t.url : '', deadline: t.deadline, status: t.status });
+    } catch {
+      /* a row we cannot read is skipped */
+    }
+  }
+  const today = todayIn('America/Chicago', now);
+  const soon = upcoming(tracked, today, 20).filter((t) => t.days <= MINE_WINDOW_DAYS);
+  // The same program saved and tracked is one line, not two.
+  const seen = new Set(saved.map((o) => `${o.title.toLowerCase()}|${o.deadline}`));
+  const extra = soon.filter((t) => !seen.has(`${t.title.toLowerCase()}|${t.deadline}`)).map(({ title, url, deadline }) => ({ title, url, deadline }));
+  return [...saved, ...extra].sort((a, b) => a.deadline.localeCompare(b.deadline) || a.title.localeCompare(b.title));
 }
 
 /* -------------------------------- personal (F3) ------------------------------- */
@@ -171,7 +198,7 @@ const fmtDate = (iso) =>
   });
 
 function renderText(digest, origin, unsubscribeUrl) {
-  const lines = ['Plano East CS Club — this week', ''];
+  const lines = ['Plano East CS Club, this week', ''];
 
   if (digest.personal) {
     const { lines: head, squadLine } = personalLines(digest.personal);
@@ -182,7 +209,7 @@ function renderText(digest, origin, unsubscribeUrl) {
   }
 
   if (digest.mine?.length) {
-    lines.push('YOUR DEADLINES');
+    lines.push(`YOUR DEADLINES, NEXT ${MINE_WINDOW_DAYS} DAYS`);
     for (const d of digest.mine) lines.push(`  ${fmtDate(d.deadline)}  ${d.title}`);
     lines.push('');
   }
@@ -207,19 +234,19 @@ function renderText(digest, origin, unsubscribeUrl) {
   if (digest.opportunities.length) {
     lines.push('NEW OPPORTUNITIES');
     for (const o of digest.opportunities) {
-      lines.push(`  ${o.title}${o.deadline ? ` — due ${fmtDate(o.deadline)}` : ''}`);
+      lines.push(`  ${o.title}${o.deadline ? `, due ${fmtDate(o.deadline)}` : ''}`);
       if (o.url) lines.push(`    ${o.url}`);
     }
     lines.push('', `  All of them: ${origin}/opportunities`, '');
   }
 
   if (digest.deadlines.length) {
-    lines.push(`CLOSING WITHIN ${DEADLINE_WINDOW_DAYS} DAYS`);
-    for (const d of digest.deadlines) lines.push(`  ${fmtDate(d.deadline)}  ${d.title}`);
+    lines.push(`CLOSING SOON, NEXT ${DEADLINE_WINDOW_DAYS} DAYS`);
+    for (const d of digest.deadlines) lines.push(`  ${fmtDate(d.deadline)}  ${d.title}${d.url ? `\n    ${d.url}` : ''}`);
     lines.push('');
   }
 
-  lines.push('—', `Unsubscribe: ${unsubscribeUrl}`);
+  lines.push(`Unsubscribe: ${unsubscribeUrl}`);
   return lines.join('\n');
 }
 
@@ -290,7 +317,7 @@ function renderHtml(digest, origin, unsubscribeUrl) {
             (o) =>
               `<li style="margin:6px 0">${
                 o.url ? `<a href="${esc(o.url)}">${esc(o.title)}</a>` : esc(o.title)
-              }${o.deadline ? ` <span style="color:#6b7689">— due ${fmtDate(o.deadline)}</span>` : ''}</li>`
+              }${o.deadline ? ` <span style="color:#6b7689">due ${fmtDate(o.deadline)}</span>` : ''}</li>`
           )
           .join('')}</ul>
          <p style="margin:12px 0 0"><a href="${origin}/opportunities">The whole board</a></p>`
@@ -301,13 +328,13 @@ function renderHtml(digest, origin, unsubscribeUrl) {
   if (digest.deadlines.length) {
     parts.push(
       section(
-        `Closing within ${DEADLINE_WINDOW_DAYS} days`,
+        `Closing soon, next ${DEADLINE_WINDOW_DAYS} days`,
         `<ul style="margin:0;padding-left:18px">${digest.deadlines
           .map(
             (d) =>
               `<li style="margin:4px 0"><span style="color:#c42e2e;font-variant-numeric:tabular-nums">${fmtDate(
                 d.deadline
-              )}</span> — ${d.url ? `<a href="${esc(d.url)}">${esc(d.title)}</a>` : esc(d.title)}</li>`
+              )}</span> ${d.url ? `<a href="${esc(d.url)}">${esc(d.title)}</a>` : esc(d.title)}</li>`
           )
           .join('')}</ul>`
       )
@@ -317,16 +344,16 @@ function renderHtml(digest, origin, unsubscribeUrl) {
   if (digest.mine?.length) {
     parts.push(
       section(
-        `Your deadlines (next ${MINE_WINDOW_DAYS} days)`,
+        `Your deadlines, next ${MINE_WINDOW_DAYS} days`,
         `<ul style="margin:0;padding-left:18px">${digest.mine
           .map(
             (d) =>
               `<li style="margin:4px 0"><span style="color:#c42e2e;font-variant-numeric:tabular-nums">${fmtDate(
                 d.deadline
-              )}</span> — ${d.url ? `<a href="${esc(d.url)}">${esc(d.title)}</a>` : esc(d.title)}</li>`
+              )}</span> ${d.url ? `<a href="${esc(d.url)}">${esc(d.title)}</a>` : esc(d.title)}</li>`
           )
           .join('')}</ul>
-         <p style="margin:12px 0 0"><a href="${origin}/opportunities">Your list</a></p>`
+         <p style="margin:12px 0 0"><a href="${origin}/future/tracker">Your tracker</a></p>`
       )
     );
   }
@@ -414,11 +441,11 @@ export async function runDigest(env, { dry = false } = {}) {
 }
 
 function subjectFor(digest, personal = null) {
-  if (personal?.did.length) return `CS Club — your week: ${personal.did.length} thing${personal.did.length === 1 ? '' : 's'} you did`;
+  if (personal?.did.length) return `CS Club, your week: ${personal.did.length} thing${personal.did.length === 1 ? '' : 's'} you did`;
   const bits = [];
   const n = digest.members?.length ?? 0;
   if (n) bits.push(`points for ${n} member${n === 1 ? '' : 's'}`);
   if (digest.opportunities.length) bits.push(`${digest.opportunities.length} new opportunit${digest.opportunities.length === 1 ? 'y' : 'ies'}`);
   if (digest.notes?.length) bits.push('club news');
-  return `CS Club — ${bits.join(', ')}`;
+  return `CS Club: ${bits.join(', ')}`;
 }

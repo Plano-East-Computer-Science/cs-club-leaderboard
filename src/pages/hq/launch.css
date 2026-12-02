@@ -1,0 +1,15 @@
+/* HQ Home: launch checklist. Prefix `hq-launch`. */
+.hq-launch{margin-bottom:20px}
+.hq-launch .hq-panel__h{justify-content:flex-start}
+.hq-launch .hq-panel__h h2{margin-right:auto}
+.hq-launch__tog{display:grid;place-items:center;min-width:44px;min-height:44px;margin:-8px -10px -8px 0;background:none;border:0;border-radius:var(--r);color:var(--t2);cursor:pointer}
+.hq-launch__tog:hover{color:var(--t1);background:var(--s2,var(--line))}
+.hq-launch__tog svg{transition:transform .15s}
+.hq-launch__tog svg.is-open{transform:rotate(180deg)}
+.hq-launch__list{list-style:none;margin:0;padding:6px 18px 10px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px}
+.hq-launch__row{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:48px;padding:6px 0;border-bottom:1px solid var(--line)}
+.hq-launch__row svg{color:var(--need)}
+.hq-launch__row--ok svg{color:var(--ok)}
+.hq-launch__row--ok .hq-launch__l{color:var(--t3)}
+.hq-launch__l{font-size:14px;color:var(--t1)}
+@media(max-width:760px){.hq-launch__list{grid-template-columns:minmax(0,1fr)}}

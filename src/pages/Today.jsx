@@ -4,14 +4,13 @@
  *   meeting day  the meeting card says Today
  *   other days   the next meeting sits beside your standing
  * Then one next step (chosen on the server by pickNext in worker/hub/dashboard.js),
- * this week (daily problem, ship cycle, saved deadlines), the club feed, and your
+ * your three things (ThreeThings), this week (ship cycle, saved deadlines), the club feed, and your
  * standing as a small bracket. No rank before your first meeting.
  */
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
-  Lightning,
   Hammer,
   BookmarkSimple,
   HandsClapping,
@@ -29,6 +28,7 @@ import { whenLabel } from '../../shared/planner.js';
 import { daysUntil } from '../lib/format.js';
 import ReportButton from '../components/ReportButton.jsx';
 import EarlyAsk from './live/EarlyAsk.jsx';
+import ThreeThings from './ThreeThings.jsx';
 import {
   Button,
   Card,
@@ -114,7 +114,6 @@ function NextStep({ n, primary, onClaimed }) {
   };
   return (
     <Card className="td-next" aria-labelledby="td-next-t">
-      <p className="ui-label">Your next step</p>
       <h2 id="td-next-t" className="td-next__t">{n.title}</h2>
       <p className="td-next__why">{n.why}</p>
       <div className="td-next__act">
@@ -149,15 +148,8 @@ function Row({ icon: Icon, to, title, meta, soon, done }) {
 }
 
 function ThisWeek({ deadlines }) {
-  const daily = useApi('/daily').data;
   const cycle = useApi('/cycles').data?.current?.cycle;
   const rows = [];
-  if (daily?.problem)
-    rows.push(
-      <Row key="daily" icon={Lightning} to="/daily" title={`Daily problem: ${daily.problem.title}`}
-        done={Boolean(daily.mine?.solved_at)}
-        meta={daily.mine?.solved_at ? 'Solved' : daily.stats.solved ? `${daily.stats.solved} solved today` : 'New today'} />
-    );
   if (cycle?.demo_on) {
     const n = daysUntil(cycle.demo_on);
     if (n != null && n >= 0)
@@ -471,6 +463,7 @@ export default function Today({ user }) {
       />
       <div className="td-grid">
         <div className="td-main">
+          <ThreeThings lines={d.three} />
           <NextStep n={d.next} primary={!live || live.here} onClaimed={load} />
           <ThisWeek deadlines={d.deadlines} />
           <Feed />
