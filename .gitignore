@@ -17,3 +17,4 @@ demo/
 
 # Copied from node_modules by scripts/copy-pyodide.mjs on every build.
 public/pyodide/
+backups/
