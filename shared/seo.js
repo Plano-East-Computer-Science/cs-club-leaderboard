@@ -19,6 +19,7 @@ export const PAGES = {
   '/': { title: DEFAULT.title, description: DEFAULT.description },
   '/about': { title: `About the club | ${SITE}`, description: 'Who we are, when we meet, and what a Plano East CS meeting looks like. Open to grades 9 to 12, no experience needed.' },
   '/join': { title: `How to join | ${SITE}`, description: 'Join the Plano East CS club in a minute: make an account, come to a Wednesday meeting, and start earning points.' },
+  '/start': { title: `Start here | ${SITE}`, description: 'New to coding or in middle school? What to learn first, where to begin on this site, how meetings work and how to join the Plano East CS club.' },
   '/compete': { title: `Standings | ${SITE}`, description: 'The season standings for the Plano East CS club. Every point counts toward the prize, and from the first tier up each point is a raffle ticket.' },
   '/competitions': { title: `Competitions and results | ${SITE}`, description: 'USACO, UIL, hackathons and more: where Plano East CS competes, how to prepare, and how we have done.' },
   '/future': { title: `Opportunities and college plan | ${SITE}`, description: 'Contests, summer programs, research and scholarships for high school students interested in computer science, plus a college plan and an application tracker.' },

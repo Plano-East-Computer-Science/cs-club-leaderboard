@@ -1,0 +1,11 @@
+/* F3: /start */
+.st{display:grid;gap:36px;max-width:760px;margin-inline:auto;align-content:start}
+.st-lead{font-size:18px;line-height:1.55;color:var(--t2);margin-top:12px;max-width:60ch}
+.st section{display:grid;gap:12px}
+.st-steps{display:grid;gap:12px;list-style:none;padding:0;margin:0}
+.st-steps .ui-card{display:grid;gap:6px;grid-template-columns:auto 1fr;column-gap:14px}
+.st-steps .ui-card>:not(.st-n){grid-column:2}
+.st-n{grid-row:1/4;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--gold);color:var(--on-gold);font-weight:700}
+.st-steps a{color:var(--gold);text-decoration:underline;text-underline-offset:3px}
+.st-list{padding-left:22px;display:grid;gap:6px;color:var(--t2);font-size:15px}
+.st-cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}

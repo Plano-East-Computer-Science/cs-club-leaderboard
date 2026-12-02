@@ -187,6 +187,8 @@ export async function exportFor(db, user) {
     paper_notes: await rows(db, 'SELECT paper_id, quote, comment, status, created_at FROM paper_notes WHERE user_id = ?', id),
     science_project: (await db.prepare('SELECT question, mentor, data_plan, writeup, deadline, stage, updated_at FROM science_projects WHERE user_id = ?').bind(id).first()) ?? null,
     alumni_questions: await rows(db, 'SELECT alumni_id, question, status, created_at FROM alumni_questions WHERE user_id = ?', id),
+    mentor_requests: await rows(db, 'SELECT topic, status, created_at FROM mentor_requests WHERE user_id = ?', id),
+    mentor_matches: await rows(db, 'SELECT alumni_id, topic, semester, created_at FROM mentor_matches WHERE user_id = ?', id),
     pathways_followed: await rows(db, 'SELECT pathway, created_at FROM pathway_follows WHERE user_id = ?', id),
     pathway_ticks: await rows(db, 'SELECT pathway, step, created_at FROM pathway_ticks WHERE user_id = ?', id),
     quant_entries: await rows(db, 'SELECT round_id, positions, score, sharpe, max_drawdown, total_return, ranked, finished_at FROM quant_entries WHERE user_id = ?', id),
@@ -253,7 +255,7 @@ export async function purgeUser(db, id) {
     'daily_results', 'data_submissions', 'rung_progress', 'board_placement', 'duel_results', 'cf_solves', 'cf_challenges', 'record_codes', 'artifacts', 'workspaces', 'ctf_solves', 'contest_attempts',
     'problem_solves', 'editorials', 'ghost_races', 'reviews', 'review_requests', 'portfolio_public', 'portfolio_signoffs',
     'officer_applications', 'paper_notes', 'science_projects', 'alumni_questions', 'pathway_follows', 'pathway_ticks', 'quant_entries',
-    'early_question_marks', 'early_questions', 'future_tracker', 'exit_tickets',
+    'early_question_marks', 'early_questions', 'future_tracker', 'exit_tickets', 'mentor_requests', 'mentor_matches',
   ]) {
     mine(`DELETE FROM ${t} WHERE user_id = ?`, id); // t is from the fixed list above, never input
   }

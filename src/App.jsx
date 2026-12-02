@@ -10,6 +10,7 @@ import Competitions from './pages/Competitions.jsx';
 import Competition from './pages/Competition.jsx';
 import Cyber from './pages/Cyber.jsx';
 import Join from './pages/Join.jsx';
+import Start from './pages/Start.jsx';
 import About from './pages/About.jsx';
 import Learn from './pages/Learn.jsx';
 import Course from './pages/Course.jsx';
@@ -200,6 +201,7 @@ function Shell() {
           <Route path="/competitions/:id" element={<Competition />} />
           <Route path="/puzzles" element={<Moved to="/play" />} />
           <Route path="/join" element={<Join />} />
+          <Route path="/start" element={<Start />} />
           <Route path="/about" element={<About />} />
           <Route path="/cyber" element={<Cyber />} />
           <Route path="/quests" element={<Quests />} />
