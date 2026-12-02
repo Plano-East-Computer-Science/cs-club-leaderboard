@@ -325,6 +325,7 @@ const EXIT_LABEL = {
   show: 'shared something in show',
   help: 'helped someone',
   note: 'wrote what you did',
+  play: 'played the warm-up game',
 };
 
 /** B4, V3-A: the attendance rule, stated plainly, with where this member stands. */
@@ -342,7 +343,7 @@ export function ExitCard({ exit, dropin }) {
         <p className="mt-1 text-sm">
           Checking in counts. {dropin
             ? "A real line about what you did, or helping someone, adds a small bonus."
-            : "For a small bonus, answer a poll, pass a lab checkpoint, try a duel or contest problem, share in show, help someone, or write a real line at the close."}{" "}
+            : "For a small bonus, answer a poll, play the warm-up game, pass a lab checkpoint, try a duel or contest problem, share in show, help someone, or write a real line at the close."}{" "}
           Both are paid when the room closes.
         </p>
       </details>

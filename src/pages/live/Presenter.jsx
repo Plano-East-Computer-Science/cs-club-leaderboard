@@ -63,7 +63,7 @@ export function usePresenterKeys(state, send) {
         m = { t: 'block_next' };
       } else if (k === 'b') m = { t: 'screen', blackout: !st.screen?.blackout };
       else if (k === 'f') m = { t: 'screen', freeze: !st.screen?.frozen };
-      else if (k === 'r') m = st.q && !st.q.revealed ? { t: 'reveal' } : st.check && st.check.phase !== 'reveal' ? { t: 'check_reveal' } : null;
+      else if (k === 'r') m = st.q && !st.q.revealed ? { t: 'reveal' } : st.check && st.check.phase !== 'reveal' ? { t: 'check_reveal' } : st.play && st.play.phase !== 'revealed' ? { t: 'play_reveal' } : null;
       else if (k === 't') m = { t: 'block_time', minutes: 1 };
       if (!m) return;
       e.preventDefault();

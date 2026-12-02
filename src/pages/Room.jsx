@@ -16,6 +16,7 @@ import { ContestPlay } from './Contest.jsx';
 import { BlockTimer, ExitCard, HelpQueue, LabPlay, NoteBox, ShowPlay, TicketBox, blockOf } from './Session.jsx';
 import { SpeakerPlay } from './live/Speaker.jsx';
 import { TeachPlay } from './live/Teach.jsx';
+import { PlayPhone } from './live/PlayLive.jsx';
 
 const GOOD = '#2f8f5b';
 const BAD = '#c42e2e';
@@ -275,6 +276,9 @@ function BlockView({ state, send, skew }) {
     case 'teach':
       main = <TeachPlay check={state.check} block={block} send={send} />;
       break;
+    case 'play':
+      main = state.play ? <PlayPhone play={state.play} send={send} skew={skew} /> : <Waiting title={block.title}>{block.screen || 'The game starts in a moment. Keep this page open.'}</Waiting>;
+      break;
     case 'close':
       main = (
         <>
@@ -330,7 +334,7 @@ function InRoom({ code }) {
             {status === 'open' ? `${state?.here ?? 0} here` : status === 'connecting' ? 'Connecting...' : 'Reconnecting...'}
           </p>
         </div>
-        {state && !(block?.type === 'contest' && state.contest) && <BlockTimer session={state.session} skew={skew} />}
+        {state && !(block?.type === 'contest' && state.contest) && !(block?.type === 'play' && state.play?.phase === 'live') && <BlockTimer session={state.session} skew={skew} />}
       </header>
 
       {!state ? (

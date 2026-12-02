@@ -224,3 +224,19 @@ Test on dev:
 3. Open your own /me, then someone's /student/:id signed out: no grade, first name only, projects only if their portfolio is public.
 
 Roll back: revert either PR. New columns stay, unused.
+
+## Wave 12: launch waves C and D, the rest (2026-12-02)
+
+| PR | What |
+| --- | --- |
+| Hints and polish | Problems and the daily get a hint ladder (up to three, never costs points) and, after you solve, the official and member editorials and how many others solved it. Officers add hints and the official editorial in the HQ problem bank. The terminal look is gone from the remaining member pages (CTF and Cyber keep a light touch). New nullable columns `problems.hints`, `problems.editorial` (migration 024). |
+| Quick wins | HQ Home has a launch checklist of every empty board with a link to fix it. Today shows "your three things this week" (next Practice step, the daily, your nearest deadline). The weekly digest gets a "closing soon" section and your own tracked deadlines in the next 14 days. |
+| Play Live | A new meeting block: everyone plays the same Keyword or Trace on their phones; the projector shows a wall of colour tiles with first names (no letters, no answers), first-to-solve and fastest callouts, then a podium and the reveal. It opens Build night (Keyword) and Duel night (Trace). Scores never touch season points; playing counts as the meeting's "did something", like answering a poll. |
+
+Test on dev:
+1. HQ Home: the launch checklist lists what is empty; each link goes where it is fixed.
+2. Today signed in: three lines, each with a button.
+3. A problem: reveal hints one by one; solve it; the editorial appears.
+4. Meeting: plan a Build night, open the room, start Play Live, join from two phones, watch the wall, reveal.
+
+Roll back: revert any one PR. New columns stay, unused.

@@ -18,6 +18,9 @@
  * (it keeps sending the frame from the moment of freezing), so nothing here
  * says the screen is frozen. The close block shows the exit ticket question
  * and a count, never answers or names.
+ *
+ * Launch C1: a play block shows the Play Live wall (live/PlayLive.jsx): colours
+ * and counts while the game runs, the podium and answer after the reveal.
  */
 import { useEffect, useState } from 'react';
 import { BLOCK_LABEL } from '../../../shared/session-templates.js';
@@ -26,6 +29,7 @@ import { DuelBoard, clock } from '../Duel.jsx';
 import { ContestScreen } from '../Contest.jsx';
 import { LabCounts, blockOf, useTick } from '../Session.jsx';
 import { TeachScreen } from './Teach.jsx';
+import { PlayScreen } from './PlayLive.jsx';
 import './live.css';
 
 const LETTERS = 'ABCDEF';
@@ -43,6 +47,7 @@ export function projectorClock(state) {
   if (block?.type === 'contest' && state.contest && state.contest.phase !== 'setup') return null;
   if (state.check?.phase === 'discuss') return { until: state.check.discussEndsAt, label: 'talk' };
   if (state.q?.open) return { until: state.q.openedAt + state.q.seconds * 1000, label: 'answer' };
+  if (block?.type === 'play' && state.play) return state.play.phase === 'live' ? { until: state.play.endsAt, label: 'left' } : null;
   if (block && sess.endsAt) return { until: sess.endsAt, label: 'left' };
   return null;
 }
@@ -243,6 +248,8 @@ export default function Projector({ state, code, skew, tok }) {
     body = <Between state={state} code={code} tok={tok} />;
   } else if (block.type === 'poll' && state.q) {
     body = <Poll q={state.q} here={state.here} answered={state.answered} />;
+  } else if (block.type === 'play' && state.play) {
+    body = <PlayScreen play={state.play} />;
   } else if (block.type === 'teach' && state.check) {
     body = <TeachScreen check={state.check} here={state.here} />;
   } else if (block.type === 'lab') {
