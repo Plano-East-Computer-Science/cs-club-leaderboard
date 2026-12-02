@@ -12,6 +12,12 @@
  *
  * It connects as `screen`, so the room never sends it officer notes, the Zoom
  * link, names on questions, or a poll answer before the reveal.
+ *
+ * Launch B1: the lobby counts down to the start and puts first names on a wall
+ * as members check in; blackout blanks the page; freeze is done by the room
+ * (it keeps sending the frame from the moment of freezing), so nothing here
+ * says the screen is frozen. The close block shows the exit ticket question
+ * and a count, never answers or names.
  */
 import { useEffect, useState } from 'react';
 import { BLOCK_LABEL } from '../../../shared/session-templates.js';
@@ -79,6 +85,43 @@ function BigJoin({ code, tok }) {
         </div>
       </div>
       <p className="lp-small">The word changes every minute.</p>
+    </div>
+  );
+}
+
+/** "12:05" under an hour, "1:12:05" over. */
+const hms = (ms) => {
+  const s = Math.max(0, Math.round(ms / 1000));
+  const h = Math.floor(s / 3600);
+  const mm = String(Math.floor((s % 3600) / 60)).padStart(h ? 2 : 1, '0');
+  return `${h ? `${h}:` : ''}${mm}:${String(s % 60).padStart(2, '0')}`;
+};
+
+/** Before the first block: how to join, a countdown to the start, and who is here. */
+function Lobby({ state, code, tok, skew }) {
+  useTick(1000);
+  const lob = state.lobby;
+  const left = lob?.startsAt ? lob.startsAt - (Date.now() + skew) : 0;
+  const count = lob?.count ?? state.here;
+  return (
+    <div className="lp-lobby">
+      <BigJoin code={code} tok={tok} />
+      <section className="lp-arrive" aria-label="Who is here">
+        {left > 0 && left < 3 * 3_600_000 ? (
+          <div role="timer" aria-label={`Starts in ${hms(left)}`}>
+            <p className="lp-k">Starts in</p>
+            <b className="lp-countdown">{hms(left)}</b>
+          </div>
+        ) : (
+          <h1 className="lp-title">Starting soon</h1>
+        )}
+        <p className="lp-meta" aria-live="polite"><b className="lp-gold">{count}</b> checked in</p>
+        {lob?.names?.length > 0 && (
+          <ul className="lp-wall">
+            {lob.names.map((x) => <li key={x.n}>{x.name}</li>)}
+          </ul>
+        )}
+      </section>
     </div>
   );
 }
@@ -171,6 +214,7 @@ export default function Projector({ state, code, skew, tok }) {
     return () => clearTimeout(id);
   }, [sess.endsAt, skew]);
 
+  if (state.blackout) return <div className="lp-black" role="img" aria-label="The projector is blanked" />;
   if (block?.type === 'speaker' && state.speaker.mode === 'zoom' && !state.ended) return <ZoomStrip code={code} tok={tok} here={state.here} />;
 
   const timeUp = Boolean(block && sess.endsAt && Date.now() + skew >= sess.endsAt);
@@ -194,23 +238,7 @@ export default function Projector({ state, code, skew, tok }) {
       </div>
     );
   } else if (!block) {
-    body = (
-      <div className="lp-lobby">
-        <BigJoin code={code} tok={tok} />
-        <section aria-label="Today">
-          <p className="lp-k">Today</p>
-          <ol className="lp-plan">
-            {sess.blocks.map((b) => (
-              <li key={b.id}>
-                <span>{b.title}</span>
-                <span className="lp-plan__m">{b.minutes ? `${b.minutes} min` : ''}</span>
-              </li>
-            ))}
-          </ol>
-          <p className="lp-sub">{state.here} here</p>
-        </section>
-      </div>
-    );
+    body = <Lobby state={state} code={code} tok={tok} skew={skew} />;
   } else if (between) {
     body = <Between state={state} code={code} tok={tok} />;
   } else if (block.type === 'poll' && state.q) {
@@ -265,6 +293,11 @@ export default function Projector({ state, code, skew, tok }) {
         )}
         {block.type === 'show' && <p className="lp-sub">Share a link or today's result from your laptop. {state.show.items.length} shared so far.</p>}
         {block.type === 'close' && <p className="lp-sub lp-gold">Before you go: write one line about what you did today.</p>}
+        {block.type === 'close' && state.ticket && (
+          <p className="lp-sub">
+            Exit ticket on your phone: {state.ticket.q} <span className="lp-dim">{state.ticket.count} answered</span>
+          </p>
+        )}
         {block.type === 'teach' && block.teach?.slides && <p className="lp-small">Slides are on the officer laptop.</p>}
       </div>
     );

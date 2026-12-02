@@ -252,7 +252,8 @@ const ROOM_COLS = `r.code, r.title, r.kind, r.template, r.created_at, r.closed_a
   (SELECT COUNT(*) FROM room_checkins k WHERE k.code = r.code) AS attendees,
   (SELECT COUNT(k.exit_kind) FROM room_checkins k WHERE k.code = r.code) AS eligible,
   (SELECT COALESCE(SUM(a.points), 0) FROM activity a WHERE a.ref = 'room:' || r.code AND a.status = 'approved') AS paid,
-  (SELECT COUNT(DISTINCT a.student_id) FROM activity a WHERE a.ref = 'room:' || r.code AND a.status = 'approved' AND a.kind IN ('attend', 'dropin')) AS paidMembers`;
+  (SELECT COUNT(DISTINCT a.student_id) FROM activity a WHERE a.ref = 'room:' || r.code AND a.status = 'approved' AND a.kind IN ('attend', 'dropin')) AS paidMembers,
+  (SELECT COUNT(*) FROM exit_tickets t WHERE t.room_code = r.code) AS tickets`;
 const roomShape = (r) => ({ ...r, created_at: ms(r.created_at), closed_at: ms(r.closed_at) });
 
 /** Rooms for the Meetings timeline, newest first. Plans come from GET /planner. */
@@ -261,6 +262,18 @@ hqAdminRouter.get('/meetings', async (c) => {
   // The club day, so a new plan starts on the next one instead of today.
   const day = String((await one(c.env.DB, `SELECT value FROM settings WHERE key = 'meeting_day'`))?.value ?? '').trim() || MEETING_DEFAULTS.meeting_day;
   return c.json({ rooms, meetingDay: day });
+});
+
+/** Launch B1: one meeting's exit ticket answers, oldest first, for the held row in Meetings. */
+hqAdminRouter.get('/meetings/:code/tickets', async (c) => {
+  const code = String(c.req.param('code') ?? '').toUpperCase().slice(0, 12);
+  const list = await rows(
+    c.env.DB,
+    `SELECT t.question, t.answer, t.created_at, COALESCE(u.name, 'Member') AS name
+     FROM exit_tickets t LEFT JOIN users u ON u.id = t.user_id WHERE t.room_code = ? ORDER BY t.created_at, t.user_id LIMIT 200`,
+    code
+  );
+  return c.json({ tickets: list.map((t) => ({ ...t, created_at: ms(t.created_at) })) });
 });
 
 /* ---------------------------------- home ---------------------------------- */

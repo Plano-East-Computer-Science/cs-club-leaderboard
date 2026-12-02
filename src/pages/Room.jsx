@@ -13,7 +13,7 @@ import { useRoomSocket } from '../lib/useRoomSocket.js';
 import { Spinner } from '../components/bits.jsx';
 import { DuelPlay, Notice, PartnerCard } from './Duel.jsx';
 import { ContestPlay } from './Contest.jsx';
-import { BlockTimer, ExitCard, HelpQueue, LabPlay, NoteBox, ShowPlay, blockOf } from './Session.jsx';
+import { BlockTimer, ExitCard, HelpQueue, LabPlay, NoteBox, ShowPlay, TicketBox, blockOf } from './Session.jsx';
 import { SpeakerPlay } from './live/Speaker.jsx';
 import { TeachPlay } from './live/Teach.jsx';
 
@@ -279,6 +279,7 @@ function BlockView({ state, send, skew }) {
       main = (
         <>
           <Waiting title={block.title}>{block.screen}</Waiting>
+          <TicketBox ticket={state.ticket} send={send} />
           <NoteBox send={send} exit={state.exit} />
           <p className="text-sm">
             What should we run next? <a className="underline" href="/ideas">Vote on the ideas board</a>.

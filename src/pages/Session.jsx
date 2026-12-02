@@ -4,7 +4,7 @@
  * holds the state; these render it.
  *
  *   officer console  RunOfShow, BlockEditor, LabCounts, ShowConsole, HelpConsole
- *   student laptop   ExitCard, LabPlay, ShowPlay, HelpQueue, NoteBox
+ *   student laptop   ExitCard, LabPlay, ShowPlay, HelpQueue, NoteBox, TicketBox (launch B1)
  * Wave 6 moved the projector, the speaker screens and concept checks to src/pages/live/.
  */
 import { useEffect, useMemo, useState } from 'react';
@@ -369,6 +369,29 @@ export function NoteBox({ send, exit }) {
         <button className="btn btn-primary" disabled={Boolean(exitNoteError(text))}>Save</button>
       </div>
       {sent && exit && <p className="mono text-xs up" role="status">Saved.</p>}
+    </form>
+  );
+}
+
+/** Launch B1: the exit ticket on the close block. Only officers read answers; the projector shows a count. */
+export function TicketBox({ ticket, send }) {
+  const [text, setText] = useState(ticket?.mine ?? '');
+  if (!ticket) return null;
+  const t = text.trim();
+  return (
+    <form
+      className="card grid gap-2 p-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        send({ t: 'ticket_answer', text: t });
+      }}
+    >
+      <label className="font-bold" htmlFor="ticket-box">{ticket.q}</label>
+      <textarea id="ticket-box" className="field" rows={2} maxLength={200} value={text} onChange={(e) => setText(e.target.value)} />
+      <div className="flex items-center gap-3">
+        <button className="btn btn-primary" disabled={t.length < 2 || t === ticket.mine}>{ticket.mine ? 'Update' : 'Send'}</button>
+        {ticket.mine && t === ticket.mine && <span className="text-sm up" role="status">Sent. Only officers see it.</span>}
+      </div>
     </form>
   );
 }

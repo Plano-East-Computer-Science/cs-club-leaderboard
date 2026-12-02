@@ -26,6 +26,11 @@
  * `student` is a checked-in member. Two plain GETs (no socket) come from the
  * Worker: `guest` for the speaker's private link and `recap` for the public
  * recap page.
+ *
+ * Launch B1, presenter mode: the console can black out or freeze the
+ * projector (the `screen` socket honours both), the projector's lobby shows a
+ * countdown and a wall of first names as members check in, and the close
+ * block carries an exit ticket whose answers only officers see.
  */
 import { newDuel, setDivision, startRound, submit, everyoneSolved, endRound, pickSpotlight, finish, duelView, findSide, DIVISIONS } from './duel.js';
 import { makePairs, groupKeys } from './pairs.js';
@@ -40,6 +45,8 @@ import * as T from './teach.js';
 
 const PULSE = ['fast', 'slow', 'lost', 'great'];
 const MAX_CODE = 20_000;
+export const TICKET_Q = 'What should we do more of?';
+const LOBBY_WALL = 80; // first names on the lobby wall; the count still covers everyone
 
 const fresh = () => ({
   q: null, // { id, text, options, correct, seconds, openedAt, open, revealed }
@@ -61,6 +68,12 @@ const fresh = () => ({
   pairAvoid: [], // last pairs, so the next press rotates
   check: null, // Wave 6: the concept check running in a teach block, see teach.js
   qnames: {}, // Wave 6: uid -> name of members who asked early on Today, for officers
+  // Launch B1, presenter mode. screen: what the projector socket is told. blackout blanks it;
+  // frame is the projector view captured at freeze time, sent instead of the live one until unfrozen.
+  screen: { blackout: false, frame: null },
+  arrived: [], // uids in check-in order, for the lobby wall of first names
+  startsAt: 0, // when the meeting is due to start (ms), for the lobby countdown; 0 = unknown
+  ticket: { q: TICKET_Q, answers: {} }, // the exit ticket on the close block: uid -> answer, officers only
   code: '', // the room code, for D1 rows
   ended: false,
   seq: 0,
@@ -114,6 +127,8 @@ export class Room {
     const name = request.headers.get('x-name') || 'Student';
     const code = request.headers.get('x-code');
     if (code && !this.s.code) this.s.code = code;
+    const starts = Number(request.headers.get('x-starts'));
+    if (starts > 0) this.s.startsAt = starts;
     // The run-of-show comes from the template the officer picked when opening the room.
     let planned = null; // G1: blocks from a planned session, if this room was opened for one
     try { planned = JSON.parse(decodeURIComponent(request.headers.get('x-blocks') || 'null')); } catch { /* fall back to the template */ }
@@ -132,13 +147,18 @@ export class Room {
     this.ctx.acceptWebSocket(server);
     server.serializeAttachment({ role, uid, name });
 
-    if (role === 'student') {
-      this.s.names[uid] = name;
-      this.s.scores[uid] ??= { name, pts: 0 };
-    }
+    if (role === 'student') this.arrive(uid, name);
     await this.save();
     this.broadcast();
     return new Response(null, { status: 101, webSocket: client });
+  }
+
+  /** A checked-in member connected. The first time, they join the lobby wall. */
+  arrive(uid, name) {
+    const s = this.s;
+    if (!(uid in s.names)) s.arrived.push(uid);
+    s.names[uid] = name;
+    s.scores[uid] ??= { name, pts: 0 };
   }
 
   async webSocketMessage(ws, raw) {
@@ -189,8 +209,20 @@ export class Room {
       case 'clear_pulse':
         s.pulse = {};
         break;
+      // Launch B1: the projector. Either field may be sent alone; freezing captures what it shows now.
+      case 'screen':
+        if (typeof m.blackout === 'boolean') s.screen.blackout = m.blackout;
+        if (typeof m.freeze === 'boolean') s.screen.frame = m.freeze ? (s.screen.frame ?? this.liveView('screen', 'screen')) : null;
+        break;
+      case 'ticket_set': {
+        const q = String(m.text ?? '').replace(/\s+/g, ' ').trim().slice(0, 120);
+        if (q.length < 3) return 'Write the exit ticket question.';
+        s.ticket.q = q;
+        break;
+      }
       case 'end':
         s.ended = true;
+        s.screen = { blackout: false, frame: null }; // the room sees the goodbye screen
         s.q = s.q && { ...s.q, open: false };
         if (s.duel?.phase === 'live') await this.closeRound();
         if (s.contest?.phase === 'live') C.endContest(s.contest);
@@ -385,6 +417,22 @@ export class Room {
         const noteError = exitNoteError(text);
         if (noteError) return noteError;
         await this.exit(uid, 'note', text);
+        break;
+      }
+      // Launch B1: the exit ticket. Officers read the answers; the projector only ever gets a count.
+      case 'ticket_answer': {
+        if (type !== 'close') return 'The exit ticket opens at the close.';
+        const text = String(m.text ?? '').replace(/\s+/g, ' ').trim().slice(0, 200);
+        if (text.length < 2) return 'Write an answer first.';
+        s.ticket.answers[uid] = text;
+        await this.d1(
+          `INSERT INTO exit_tickets (room_code, user_id, question, answer) VALUES (?, ?, ?, ?)
+           ON CONFLICT(room_code, user_id) DO UPDATE SET question = excluded.question, answer = excluded.answer, created_at = datetime('now')`,
+          s.code,
+          Number(uid),
+          s.ticket.q,
+          text
+        );
         break;
       }
       case 'duel_div':
@@ -851,9 +899,19 @@ export class Room {
     };
   }
 
+  /**
+   * What one socket is sent. The projector gets the frame captured at freeze
+   * time while frozen, and a blackout flag; it never sees the live view then.
+   */
   view(role, uid) {
+    if (role !== 'screen') return this.liveView(role, uid);
+    const sc = this.s.screen;
+    return { ...(sc.frame ?? this.liveView(role, uid)), blackout: sc.blackout, frozen: Boolean(sc.frame), now: Date.now() };
+  }
+
+  liveView(role, uid) {
     const s = this.s;
-    const live = this.ctx.getWebSockets().map((w) => w.deserializeAttachment()).filter((a) => a?.role === 'student');
+    const live =this.ctx.getWebSockets().map((w) => w.deserializeAttachment()).filter((a) => a?.role === 'student');
     const connected = new Set(live.map((a) => a.uid));
     const q = s.q;
     const host = role === 'host'; // an officer console: names, notes, controls
@@ -914,6 +972,18 @@ export class Room {
         items: s.show.items.map((x) => ({ id: x.id, name: name(x.uid), kind: x.kind, url: x.url, line: x.line, result: x.result, kudos: x.kudos.length, mine: x.uid === uid, gave: x.kudos.includes(uid) })),
       },
       earned: role === 'student' ? this.earned(uid) : undefined,
+      // Launch B1. The console's presenter controls; the lobby wall (first names, before the
+      // first block only); the exit ticket: names and answers for officers, a count for the projector.
+      screen: host ? { blackout: s.screen.blackout, frozen: Boolean(s.screen.frame) } : undefined,
+      lobby: wall && sess.cur < 0 && sess.kind !== 'dropin'
+        ? { startsAt: s.startsAt, count: Object.keys(s.names).length, names: s.arrived.slice(-LOBBY_WALL).map((u, i, a) => ({ n: s.arrived.length - a.length + i, name: first(name(u)) })) }
+        : null,
+      ticket: {
+        q: s.ticket.q,
+        count: Object.keys(s.ticket.answers).length,
+        ...(host && { answers: Object.entries(s.ticket.answers).map(([u, text]) => ({ name: name(u), text })) }),
+        ...(role === 'student' && { mine: s.ticket.answers[uid] ?? null }),
+      },
       lab: this.labView(role, uid),
       duel: duelView(s.duel, { role: wall ? 'host' : role, uid, names: s.names, present: [...connected] }),
       contest: this.contestView(role, uid),
