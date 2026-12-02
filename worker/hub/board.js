@@ -15,6 +15,10 @@ import { getSetting, setSetting } from '../db.js';
 import { currentUser, requireUser } from './users.js';
 import { awardFromUser } from './award.js';
 import { rungActivity } from './board-awards.js';
+import { loadRules } from './ledger.js';
+import { getLeaderboard } from '../db.js';
+import { streakOf } from '../../shared/next/play/core.js';
+import { seasonOf } from '../../shared/points.js';
 
 export const boardRouter = new Hono();
 export const boardAdminRouter = new Hono();
@@ -100,10 +104,17 @@ boardRouter.get('/board', async (c) => {
     getSetting(db, CONTESTS_KEY, ''),
   ]);
   const n = Object.fromEntries(counts.results.map((r) => [r.rung_id, r.n]));
+  const rules = await loadRules(db);
 
   let progress = {};
   let placement = null;
+  let streak = 0;
+  let points = null;
   if (user) {
+    // The daily-problem streak and this season's points already exist; Practice only shows them.
+    const days = (await db.prepare('SELECT date FROM daily_results WHERE user_id = ? ORDER BY date DESC LIMIT 400').bind(user.id).all()).results;
+    streak = streakOf(days.map((r) => r.date));
+    if (user.student_id) points = (await getLeaderboard(db, seasonOf(new Date()))).find((r) => r.id === user.student_id)?.points ?? 0;
     const rows = (await db.prepare('SELECT rung_id, status, done_at, method FROM rung_progress WHERE user_id = ?').bind(user.id).all()).results;
     progress = Object.fromEntries(rows.map(({ rung_id, ...p }) => [rung_id, p]));
     const p = await db.prepare('SELECT start, focus FROM board_placement WHERE user_id = ?').bind(user.id).first();
@@ -122,6 +133,10 @@ boardRouter.get('/board', async (c) => {
     placement,
     signedIn: Boolean(user),
     usaco: parseContests(contests),
+    streak,
+    points,
+    // What a finished step is worth right now, from the live point rules.
+    rules: { solve: rules.solve.points, solveWeek: rules.solve.perWeek ?? null, daily: rules.daily.points, quest: rules.quest.points },
   });
 });
 

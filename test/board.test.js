@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import { Hono } from 'hono';
 
 import { makeTestDb } from './d1-shim.js';
-import { placementFor, placementFromCompass, ladderOf, nextRung, rungStates, normAnswer, parseContests, hostOf, TRACK_IDS, trackOf } from '../shared/board.js';
+import { placementFor, placementFromCompass, ladderOf, nextRung, nextStep, isInSite, effortOf, trailWindow, rungStates, normAnswer, parseContests, hostOf, TRACK_IDS, trackOf } from '../shared/board.js';
 import { hashAnswer, validateRung, titleFromUrl } from '../worker/hub/board.js';
 import { rungActivity } from '../worker/hub/board-awards.js';
 import { mountHub } from '../worker/hub/index.js';
@@ -53,6 +53,29 @@ assert.equal(nextRung(ladder, Object.fromEntries(ladder.map((r) => [r.id, { stat
 assert.equal(nextRung([], {}, 1), null);
 assert.equal(nextRung(ladder, {}, 9).id, 3, 'a start above every rung falls back to the top');
 assert.deepEqual(rungStates(ladder, { 4: { status: 'done' } }, 3), { 3: 'skipped', 2: 'skipped', 4: 'done', 1: 'next', 5: 'ahead' });
+
+/* ------------------- the trail: next step, effort, window ------------------- */
+
+const S = (id, ord, difficulty, url) => ({ id, track: 'build', tier: 'start', ord, difficulty, url, hidden: false });
+const tl = [S(1, 0, 1, 'https://a.example/x'), S(2, 1, 1, '/learn/git'), S(3, 2, 2, 'https://b.example/y'), S(4, 3, 3, '/p/foo')];
+assert.equal(nextRung(tl, {}, 1).id, 1, 'plain order still starts at the first rung');
+assert.equal(nextStep(tl, {}, 1).id, 2, 'an off-site next step yields to an in-site rung of the same tier and difficulty');
+assert.equal(nextStep(tl, { 2: { status: 'done' } }, 1).id, 1, 'nothing in-site left at that difficulty, so the off-site one stays');
+assert.equal(nextStep(tl, { 1: { status: 'done' }, 2: { status: 'done' } }, 1).id, 3, 'a harder in-site rung never jumps the queue');
+assert.equal(nextStep([], {}, 1), null);
+assert.equal(rungStates(tl, {}, 1)[2], 'next', 'trail states follow nextStep');
+assert.equal(isInSite('/learn/ap-csa'), true);
+assert.equal(isInSite('https://cses.fi/'), false);
+assert.equal(isInSite(undefined), false);
+assert.equal(effortOf({ difficulty: 1 }), '5 to 10 minutes');
+assert.equal(effortOf({ difficulty: 3 }), 'About 20 minutes');
+assert.equal(effortOf({ difficulty: 5 }), '30 minutes or more');
+const wl = Array.from({ length: 20 }, (_, i) => ({ id: i + 1 }));
+const wst = Object.fromEntries(wl.map((r, i) => [r.id, i < 10 ? 'done' : i === 10 ? 'next' : 'ahead']));
+assert.deepEqual(trailWindow(wl, wst), [8, 9, 10, 11, 12, 13, 14, 15], 'two done, the current one, five ahead');
+assert.equal(trailWindow(wl, wst, { all: true }).length, 20);
+assert.deepEqual(trailWindow(wl, Object.fromEntries(wl.map((r) => [r.id, 'done']))), [18, 19], 'a cleared ladder shows its tail');
+assert.deepEqual(trailWindow([], {}), []);
 
 /* ----------------------------- answers, C5, misc ----------------------------- */
 
@@ -221,5 +244,10 @@ assert.ok(!(await call('GET', '/api/board')).json.rungs.some((x) => x.id === add
 r = await call('PUT', '/api/admin/hub/board/usaco', { text: '2099-01-08 2099-01-11 First contest' }, officerCookie);
 assert.equal(r.json.next.name, 'First contest');
 assert.equal((await call('GET', '/api/board')).json.usaco.start, '2099-01-08');
+{
+  const b = (await call('GET', '/api/board', undefined, ben)).json;
+  assert.equal(b.streak, 0, 'no daily solves, no streak');
+  assert.deepEqual(Object.keys(b.rules).sort(), ['daily', 'quest', 'solve', 'solveWeek'], 'the page can show what a step is worth');
+}
 
 console.log('board: ok');

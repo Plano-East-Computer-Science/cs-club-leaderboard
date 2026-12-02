@@ -81,9 +81,42 @@ export function nextRung(ladder, progress = {}, startLevel = 1) {
   return ladder.slice(from).find((r) => !isDone(progress, r)) ?? ladder.slice(0, from).find((r) => !isDone(progress, r)) ?? null;
 }
 
+/** On this site (a club course, judge problem or page), as opposed to a link off to another host. */
+export const isInSite = (url) => String(url ?? '').startsWith('/');
+
+/**
+ * The step to put in front of a member. Usually nextRung; when that one is off-site and
+ * another not-done rung in the same tier at the same difficulty is on this site, that one
+ * goes first: staying here is a shorter hop and the ladder order is not hurt.
+ */
+export function nextStep(ladder, progress = {}, startLevel = 1) {
+  const next = nextRung(ladder, progress, startLevel);
+  if (!next || isInSite(next.url)) return next;
+  return ladder.find((r) => r !== next && !isDone(progress, r) && r.tier === next.tier && r.difficulty === next.difficulty && isInSite(r.url)) ?? next;
+}
+
+/** A rough, honest time for a step, from its difficulty. Shown as an estimate, never promised. */
+export function effortOf(rung) {
+  const d = Number(rung?.difficulty) || 1;
+  return d <= 2 ? '5 to 10 minutes' : d === 3 ? 'About 20 minutes' : '30 minutes or more';
+}
+
+/**
+ * Which rungs the trail draws: the last `behind` done ones, the current step and the
+ * next `ahead`. `all` draws every rung. Returns ladder indexes in order.
+ */
+export function trailWindow(ladder, states, { all = false, behind = 2, ahead = 5 } = {}) {
+  if (all) return ladder.map((_, i) => i);
+  let cur = ladder.findIndex((r) => states[r.id] === 'next');
+  if (cur < 0) cur = ladder.length; // cleared: show the tail
+  const lo = Math.max(0, cur - behind);
+  const hi = Math.min(ladder.length, cur + 1 + ahead);
+  return ladder.map((_, i) => i).filter((i) => i >= lo && i < hi);
+}
+
 /** Per-rung display state: done | next | skipped (below your start) | ahead. */
 export function rungStates(ladder, progress = {}, startLevel = 1) {
-  const next = nextRung(ladder, progress, startLevel);
+  const next = nextStep(ladder, progress, startLevel);
   let from = ladder.findIndex((r) => r.difficulty >= startLevel);
   if (from < 0) from = 0;
   return Object.fromEntries(
