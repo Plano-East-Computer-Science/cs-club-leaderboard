@@ -88,10 +88,10 @@ export async function squadStandings(db, season, board) {
  * compare (a past season, or nothing was awarded before a week ago), so the
  * page shows no arrows rather than invent them.
  */
-export async function weekMoves(db, season, current, board, now = Date.now()) {
+export async function weekMoves(db, season, current, board, now = Date.now(), days = 7) {
   if (season !== current && season !== 'all') return new Map();
   const range = seasonRange(season);
-  const since = new Date(now - 7 * 86_400_000).toISOString().slice(0, 19).replace('T', ' ');
+  const since = new Date(now - days * 86_400_000).toISOString().slice(0, 19).replace('T', ' ');
   const lo = since > range.start ? since : range.start;
   const rows = (
     await db

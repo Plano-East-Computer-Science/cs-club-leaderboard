@@ -19,6 +19,7 @@ import { pointLabel } from '../../shared/points.js';
 import { formatDate, initials } from '../lib/format.js';
 import { parseTs } from '../lib/season.js';
 import RepoStats from '../components/RepoStats.jsx';
+import { Mentoring, Resume, SeasonCard } from './SeasonCard.jsx';
 import { Button, Card, EmptyState, ErrorState, Pill, SkeletonList, Stat, Tabs, useSession } from '../ui/index.js';
 import './profile.css';
 
@@ -101,7 +102,8 @@ export default function Profile({ mode = 'student' }) {
 
   return (
     <div className="ui-page pf2">
-      <Header name={name} stu={stu} pf={pf} stand={stand} />
+      <Header name={name} stu={stu} pf={pf} stand={stand} canPrint={isMe || Boolean(pf?.owner)} />
+      <Resume name={name} stu={stu} pf={pf} rankName={stu ? TIERS[tierIndex(stu.peak)].name : pf?.rank} tracks={TRACKS} />
       <Tabs
         label="Profile"
         defaultValue={['overview', 'projects', 'points'].includes(tab) ? tab : 'overview'}
@@ -117,7 +119,7 @@ export default function Profile({ mode = 'student' }) {
 
 /* --------------------------------- header --------------------------------- */
 
-function Header({ name, stu, pf, stand }) {
+function Header({ name, stu, pf, stand, canPrint }) {
   const t = stu ? TIERS[tierIndex(stu.peak)] : null;
   const st = seasonTier(stu, stand);
   return (
@@ -131,6 +133,7 @@ function Header({ name, stu, pf, stand }) {
           {stu?.squad && <Pill>{`Squad ${stu.squad.name}`}</Pill>}
           {(stu?.joined_at || pf?.since) && <span className="pf2-since">Member since {formatDate(stu?.joined_at ?? pf.since)}</span>}
         </p>
+        {canPrint && <Button className="no-print" variant="ghost" icon={Printer} onClick={() => window.print()}>Print or save as PDF</Button>}
       </div>
     </header>
   );
@@ -175,6 +178,8 @@ function Overview({ stu, pf, stand, isMe }) {
         </section>
       )}
 
+      {isMe && <SeasonCard />}
+
       {mine && (
         <section className="pf2-private" aria-label="Only you can see this">
           <b>This season</b>
@@ -195,6 +200,8 @@ function Overview({ stu, pf, stand, isMe }) {
           </ul>
         </section>
       )}
+
+      {isMe && <Mentoring />}
 
       {pf?.signoffs?.length > 0 && (
         <section aria-labelledby="pf2-sign">
@@ -244,7 +251,6 @@ function Projects({ pf, isMe }) {
           </p>
           <div className="pf2-actions">
             <Button disabled={busy} onClick={() => setPublic(!pub)}>{pub ? 'Make private' : 'Make public'}</Button>
-            <Button variant="ghost" icon={Printer} onClick={() => window.print()}>Print or save as PDF</Button>
           </div>
           {err && <p role="alert" style={{ color: 'var(--need)' }}>{err}</p>}
         </div>

@@ -43,6 +43,8 @@ import { reviewsRouter } from './reviews.js';
 import { handoffRouter, handoffAdminRouter } from './handoff.js';
 import { researchRouter, researchAdminRouter } from './research.js';
 import { alumniRouter, alumniAdminRouter } from './alumni.js';
+import { mentorsRouter, mentorsAdminRouter } from './mentors.js';
+import { recapRouter } from './recap.js';
 import { pathwaysRouter } from './pathways.js';
 import { quantRouter, quantAdminRouter } from './quant.js';
 import { clubRouter } from './club.js';
@@ -87,6 +89,7 @@ hubAdmin.route('/', readerAdminRouter);
 hubAdmin.route('/', handoffAdminRouter);
 hubAdmin.route('/', researchAdminRouter);
 hubAdmin.route('/', alumniAdminRouter);
+hubAdmin.route('/', mentorsAdminRouter); // F3
 hubAdmin.route('/', quantAdminRouter);
 hubAdmin.route('/', hqAdminRouter); // Wave 5: Officer HQ read-only summaries
 hubAdmin.route('/', liveAdminRouter); // Wave 6: speaker link, early questions
@@ -131,6 +134,8 @@ export function mountHub(app) {
   app.route('/api', handoffRouter);
   app.route('/api', researchRouter);
   app.route('/api', alumniRouter);
+  app.route('/api', mentorsRouter); // F3: mentor match
+  app.route('/api', recapRouter); // F3: season recap
   app.route('/api', pathwaysRouter);
   app.route('/api', quantRouter);
   app.route('/api', liveRouter); // Wave 6: early questions, speaker link, recap

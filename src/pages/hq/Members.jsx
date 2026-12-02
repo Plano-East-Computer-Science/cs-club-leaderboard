@@ -297,6 +297,57 @@ function DeleteConfirm({ member, onCancel, onDeleted }) {
   );
 }
 
+/** F3: pair a member with a graduate. Contact details are shown here, to officers only. */
+function Mentor({ member }) {
+  const toast = useToast();
+  const [d, setD] = useState(null);
+  const [alumniId, setAlumniId] = useState('');
+  const [topic, setTopic] = useState('');
+  const load = () => api.get('/admin/hub/mentors').then(setD).catch((e) => toast(e.message, { tone: 'bad' }));
+  useEffect(() => {
+    setD(null);
+    if (member.userId) load();
+  }, [member.userId]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!member.userId) return null;
+  const asked = d?.requests.find((r) => r.user_id === member.userId);
+  const mine = d?.matches.filter((m) => m.user_id === member.userId) ?? [];
+  const pair = async (e) => {
+    e.preventDefault();
+    try {
+      await api.post('/admin/hub/mentors/matches', { user_id: member.userId, alumni_id: Number(alumniId), topic: topic.trim() || asked?.topic });
+      toast(`Matched ${member.name}. Pass the introduction along by email.`);
+      setTopic('');
+      load();
+    } catch (err) {
+      toast(err.message, { tone: 'bad' });
+    }
+  };
+  const unmatch = (id) => api.del(`/admin/hub/mentors/matches/${id}`).then(load).catch((err) => toast(err.message, { tone: 'bad' }));
+  return (
+    <section>
+      <h3>Mentor</h3>
+      {asked && <p className="hq-note">{member.name.split(' ')[0]} asked for a mentor in: {asked.topic}.</p>}
+      {mine.map((m) => (
+        <p key={m.id} className="hq-note">
+          {m.mentor}, {m.topic}, {m.semester_label}. Reach them: {m.contact || 'no contact saved'}.{' '}
+          <Button variant="ghost" onClick={() => unmatch(m.id)}>End match</Button>
+        </p>
+      ))}
+      <form className="hq-form" onSubmit={pair}>
+        <label className="ui-field__l" htmlFor="hq-mentor">Pair with a graduate</label>
+        <select id="hq-mentor" className="ui-input" value={alumniId} onChange={(e) => setAlumniId(e.target.value)}>
+          <option value="">Choose a graduate</option>
+          {d?.mentors.map((a) => <option key={a.id} value={a.id}>{a.name}{a.topics ? ` (${a.topics})` : ''}</option>)}
+        </select>
+        <Field label="Topic" value={topic} maxLength={80} placeholder={asked?.topic ?? 'USACO Silver'} onChange={(e) => setTopic(e.target.value)} />
+        <div>
+          <Button type="submit" disabled={!alumniId || (topic.trim() || asked?.topic || '').length < 3}>Match them</Button>
+        </div>
+      </form>
+    </section>
+  );
+}
+
 function Drawer({ member, roster, onClose, onChanged, onGo }) {
   const toast = useToast();
   const [events, setEvents] = useState(null);
@@ -367,6 +418,7 @@ function Drawer({ member, roster, onClose, onChanged, onGo }) {
         </section>
         <Badges member={member} />
         <Portfolio member={member} />
+        <Mentor member={member} />
         <Merge member={member} roster={roster} onMerged={(id) => { onChanged(); onGo(id); }} />
       </div>
     </Dialog>

@@ -43,3 +43,33 @@
   .pf2,.pf2 *{color:#000!important;background:transparent!important;border-color:#999!important}
   .pf2-list li,.ui-card{break-inside:avoid}
 }
+
+/* F3: season card, mentor, ask form */
+.pf2-season{display:grid;gap:14px;padding:18px;background:var(--s1);border:1px solid var(--line-2);border-radius:var(--r)}
+.pf2-season__h{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.pf2-season__grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px 18px;margin:0}
+.pf2-season__grid div{display:flex;flex-direction:column-reverse;gap:2px}
+.pf2-season__grid dt{font-size:13px;color:var(--t3)}
+.pf2-season__grid dd{margin:0;font:800 30px var(--disp);color:var(--gold)}
+.pf2-mentor{display:grid;gap:10px}
+.pf2-ask{display:grid;gap:8px;max-width:560px}
+.pf2-ask__row{display:flex;flex-wrap:wrap;gap:8px}
+.pf2-ask__row .ui-input{flex:1;min-width:200px}
+.pf2-link{background:none;border:0;padding:0;color:var(--gold);text-decoration:underline;text-underline-offset:3px;cursor:pointer;font:inherit}
+.pf2-head>div{display:grid;gap:8px;justify-items:start}
+
+/* F3: the one-page resume. Screen: hidden. Print: the only thing on the page. */
+@media screen{.pf2-resume{display:none}}
+@media print{
+  @page{margin:.6in}
+  .pf2>:not(.pf2-resume){display:none!important}
+  .pf2-resume{display:block;font:10pt/1.4 Georgia,serif}
+  .pf2-resume h1{font:700 20pt Georgia,serif;margin:0}
+  .pf2-resume h2{font:700 11pt Georgia,serif;text-transform:none;border-bottom:1px solid #000;margin:14px 0 6px;padding-bottom:2px}
+  .pf2-resume ul{list-style:none;padding:0;margin:0;display:grid;gap:5px}
+  .pf2-resume li span{float:right}
+  .pf2-resume p{margin:2px 0}
+  .pf2-resume__u{font-size:9pt;overflow-wrap:anywhere}
+  .pf2-resume__n{font-size:9pt;font-style:italic}
+  .pf2-resume li{break-inside:avoid}
+}
