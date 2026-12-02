@@ -31,6 +31,9 @@ export default function TeamPosts({ type, id, canPost = true }) {
       setBusy(false);
     }
   };
+  const act = (fn) => fn().then(load).catch((e) => setError(e.message));
+  const imIn = (p) => act(() => (p.joined ? api.del(`/team-posts/${p.id}/in`) : api.post(`/team-posts/${p.id}/in`)));
+  const hide = (p) => window.confirm('Hide this post from everyone?') && act(() => api.post(`/team-posts/${p.id}/hide`));
   const close = (p) => api.post(`/team-posts/${p.id}/close`).then(load).catch((e) => setError(e.message));
 
   if (!d) return <p className="d" style={{ fontSize: 13 }}>{error || 'loading...'}</p>;
@@ -45,12 +48,17 @@ export default function TeamPosts({ type, id, canPost = true }) {
           <p className="m" style={{ fontSize: 12 }}>
             {p.skills ? `needs: ${p.skills}` : 'open to anyone'}
             {p.mine && <> · <button type="button" className="tp-x" onClick={() => close(p)}>found someone, take it down</button></>}
+            {d.officer && <> · <button type="button" className="tp-x" onClick={() => hide(p)}>hide post</button></>}
+          </p>
+          <p className="tp-in">
+            {d.signedIn && !p.mine && <button type="button" className="btn" aria-pressed={p.joined} onClick={() => imIn(p)}>{p.joined ? "You're in (undo)" : "I'm in"}</button>}
+            {p.ins.length > 0 && <span className="m" style={{ fontSize: 13 }}>In: {p.ins.map((i) => i.name).join(', ')}</span>}
           </p>
         </div>
       ))}
       {canPost && d.signedIn && (
         <form onSubmit={post} className="tp-f">
-          <label className="m" htmlFor={`tp-${type}-${id}`} style={{ fontSize: 12 }}>Looking for a teammate? Say what you are doing and how to find you (200 characters).</label>
+          <label className="m" htmlFor={`tp-${type}-${id}`} style={{ fontSize: 12 }}>Looking for a teammate? One line: your idea, the skills you want, and how to find you.</label>
           <textarea id={`tp-${type}-${id}`} className="field" rows={2} maxLength={200} value={text} onChange={(e) => setText(e.target.value)} required />
           <input className="field" maxLength={60} value={skills} onChange={(e) => setSkills(e.target.value)} placeholder="Skills you need, e.g. css, python" aria-label="Skills you need" />
           {error && <p className="dn" role="alert" style={{ fontSize: 13 }}>{error}</p>}

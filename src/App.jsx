@@ -29,6 +29,7 @@ import Recap from './pages/live/Recap.jsx';
 import Gateway from './pages/Gateway.jsx';
 import Reader from './pages/Reader.jsx';
 import Build from './pages/Build.jsx';
+import Showcase from './pages/Showcase.jsx';
 import Starter from './pages/Starter.jsx';
 import Quests from './pages/Quests.jsx';
 import Ideas from './pages/Ideas.jsx';
@@ -216,6 +217,7 @@ function Shell() {
           <Route path="/pathways" element={<Pathways />} />
           <Route path="/pathways/:id" element={<Pathway />} />
           <Route path="/build" element={<Build />} />
+          <Route path="/showcase" element={<Showcase />} />
           <Route path="/workspace" element={<Workspace />} />
           <Route path="/workspace/:id" element={<Workspace />} />
           <Route path="/build/start/:slug" element={<Starter />} />

@@ -11,9 +11,10 @@ import { api } from '../lib/api.js';
 import { useUser } from '../lib/useUser.js';
 import { shipChecklist, coverSeed, WRITEUP_MIN } from '../../shared/ship.js';
 import { Button, Card, Dialog, EmptyState, ErrorState, Field, Pill, Section, SkeletonList, TrackChip, trackClass, cx } from '../ui';
+import RepoStats from '../components/RepoStats.jsx';
 import { TRACKS } from './Projects.jsx';
 
-function Cover({ p }) {
+export function Cover({ p }) {
   const [broken, setBroken] = useState(false);
   const { angle, glyph } = coverSeed(p.title);
   if (p.screenshot_url && !broken) {
@@ -64,6 +65,7 @@ function ProjectTile({ p, mine, onEdit }) {
         </div>
         <h3 className="ui-heading">{p.title}</h3>
         {p.description && <p className="ui-small ui-clamp2">{p.description}</p>}
+        <RepoStats stats={p.stats} />
         <p className="ui-small bd-by">by <Link to={`/u/${p.user_id}`}>{p.author}</Link></p>
         {(p.repo_url || p.demo_url) && (
           <p className="bd-links">
