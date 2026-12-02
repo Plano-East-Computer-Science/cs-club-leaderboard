@@ -36,6 +36,17 @@ export function varietyWarning(timeline, plan) {
   return `The last 3 meetings were all ${kindName(plan.template)}. Consider a different kind.`;
 }
 
+/**
+ * Today's meeting card. `next` is the next planned meeting, `regular` the date of the weekly
+ * meeting day. On a regular meeting day whose plan is for another week, the club still meets
+ * today but that plan is not today's, so the card shows today without the plan's title.
+ */
+export function todaysMeeting({ next, regular, today }) {
+  const planned = Boolean(next) && next.date === today;
+  const isToday = planned || regular === today;
+  return { today: isToday, plan: isToday && !planned ? null : next ?? null };
+}
+
 /** The member-facing view of a plan. An allow-list, so a new field is private until added here. */
 export function publicPlan(p) {
   return {

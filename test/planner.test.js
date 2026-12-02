@@ -13,7 +13,7 @@ import { USER_COOKIE } from '../worker/hub/users.js';
 import { buildDigest } from '../worker/digest.js';
 import { setSetting } from '../worker/db.js';
 import { newSession } from '../worker/hub/session.js';
-import { publicPlan, validDate, varietyWarning } from '../shared/planner.js';
+import { publicPlan, todaysMeeting, validDate, varietyWarning } from '../shared/planner.js';
 import { templateBlocks } from '../shared/session-templates.js';
 
 const SCHEMA = fs.readFileSync(new URL('../worker/schema.sql', import.meta.url), 'utf8');
@@ -161,6 +161,14 @@ await check('opening a room from a plan uses its blocks and marks the plan held'
   const list = await call(A, { cookie: officer });
   assert.equal(list.body.plans.find((x) => x.id === planId).roomCode, r.body.code);
   assert.ok(list.body.held.some((h) => h.template === 'build'));
+});
+
+await check("Today's card: next week's plan never labels a regular meeting day", () => {
+  const nextWeek = { date: '2026-12-09', title: 'Build lab', kind: 'Build night' };
+  assert.deepEqual(todaysMeeting({ next: nextWeek, regular: '2026-12-02', today: '2026-12-02' }), { today: true, plan: null });
+  assert.deepEqual(todaysMeeting({ next: { ...nextWeek, date: '2026-12-02' }, regular: '2026-12-02', today: '2026-12-02' }), { today: true, plan: { ...nextWeek, date: '2026-12-02' } });
+  assert.deepEqual(todaysMeeting({ next: nextWeek, regular: '2026-12-02', today: '2026-12-03' }), { today: false, plan: nextWeek });
+  assert.deepEqual(todaysMeeting({ next: null, regular: '2026-12-09', today: '2026-12-02' }), { today: false, plan: null });
 });
 
 console.log(`planner: ${passed} checks passed`);
