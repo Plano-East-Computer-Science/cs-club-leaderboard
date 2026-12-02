@@ -240,3 +240,19 @@ Test on dev:
 4. Meeting: plan a Build night, open the room, start Play Live, join from two phones, watch the wall, reveal.
 
 Roll back: revert any one PR. New columns stay, unused.
+
+## Wave 13: launch wave E (2026-12-02)
+
+| PR | What |
+| --- | --- |
+| Build extras and go-live | "I'm in" replies on teammate posts (first names, officers can hide), repo stats on project tiles from the cached data, and a public /showcase of shipped projects from members with a public portfolio. Also `docs/go-live.md` and `scripts/go-live.sh` for the move to the live site. New table `team_post_ins`. |
+| Practice extras | A solo mock USACO at /practice/mock (Bronze or Silver, 60 minutes or 4 hours, three bank problems, the judge, a review with editorials for what you solved) and a new course, Python from zero, listed first on /learn. |
+| Me extras | A "Your season" card on /me that saves as an image, a print-or-PDF resume of your club activity, mentor requests matched by officers in HQ Members, and a public /start page for new students. New tables `mentor_requests`, `mentor_matches`. |
+
+Test on dev:
+1. Practice > Mock USACO: start a 60-minute Bronze, solve one, finish; the review shows it.
+2. /learn: Python from zero opens and checks the first exercise.
+3. /me: Your season, Save as image; Print or save as PDF.
+4. /showcase and /start signed out.
+
+Roll back: revert any one PR. New tables stay, unused.
