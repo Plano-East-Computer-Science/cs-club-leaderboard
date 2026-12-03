@@ -1,12 +1,12 @@
 /**
  * The member's side of a meeting room.
  *
- *   /room          enter the room code and the check-in word from the projector (B4)
+ *   /room          enter the room code from the projector (any signed-in member)
  *   /room/:code    the live room: whatever block is running (B1), plus the help queue,
  *                  pace buttons, links, and a card that says what attendance pays
  */
 import { useEffect, useId, useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../lib/api.js';
 import { useUser } from '../lib/useUser.js';
 import { useRoomSocket } from '../lib/useRoomSocket.js';
@@ -117,13 +117,12 @@ function CodeInput({ label, value, onChange, autoFocus }) {
   );
 }
 
-const RULE = 'The check-in word on the screen changes every minute, so you have to be looking at the screen to join.';
+const RULE = 'Type the room code from the screen. You need to be signed in.';
 
 function Enter() {
   const nav = useNavigate();
   const { user, loading } = useUser();
   const [code, setCode] = useState('');
-  const [word, setWord] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -134,7 +133,7 @@ function Enter() {
     try {
       const r = await api.get(`/rooms/${encodeURIComponent(code)}`);
       if (!r.open) throw new Error('That room has already closed.');
-      if (!r.checkedIn) await api.post(`/rooms/${r.code}/checkin`, { token: word });
+      if (!r.checkedIn) await api.post(`/rooms/${r.code}/checkin`, {});
       nav(`/room/${r.code}`);
     } catch (err) {
       setError(err.status === 404 ? 'No room with that code. Check the screen.' : err.message);
@@ -156,15 +155,14 @@ function Enter() {
       ) : (
         <form onSubmit={go} className="card grid gap-4 p-6">
           <CodeInput label="Room code" value={code} onChange={setCode} autoFocus />
-          <CodeInput label="Check-in word" value={word} onChange={setWord} />
           <p className="mono text-xs" style={{ color: 'var(--ink-soft)' }}>{RULE}</p>
           {error && (
             <p role="alert" className="text-sm" style={{ color: BAD }}>
               {error}
             </p>
           )}
-          <button className="btn btn-primary" style={{ padding: '0.9rem', justifyContent: 'center' }} disabled={busy || code.length < 4 || word.length < 4}>
-            {busy ? 'Checking...' : 'Check in'}
+          <button className="btn btn-primary" style={{ padding: '0.9rem', justifyContent: 'center' }} disabled={busy || code.length < 4}>
+            {busy ? 'Joining...' : 'Join'}
           </button>
         </form>
       )}
@@ -172,36 +170,18 @@ function Enter() {
   );
 }
 
-/** Shown when someone opens /room/CODE without having checked in yet. */
+/** Opening /room/CODE signed in checks you in; only a failure (room closed) shows anything. */
 function CheckIn({ code, onDone }) {
-  const [params] = useSearchParams();
-  const [word, setWord] = useState(cleanCode(params.get('t') ?? ''));
   const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    api.post(`/rooms/${code}/checkin`, {}).then(onDone, (err) => setError(err.message));
+  }, [code]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!error) return <Spinner label="Joining" />;
   return (
-    <form
-      className="card mx-auto grid max-w-md gap-4 p-6"
-      onSubmit={async (e) => {
-        e.preventDefault();
-        setBusy(true);
-        setError('');
-        try {
-          await api.post(`/rooms/${code}/checkin`, { token: word });
-          onDone();
-        } catch (err) {
-          setError(err.message);
-        }
-        setBusy(false);
-      }}
-    >
-      <h1 className="display text-2xl font-bold">Check in to room {code}</h1>
-      <CodeInput label="Check-in word from the screen" value={word} onChange={setWord} autoFocus />
-      <p className="mono text-xs" style={{ color: 'var(--ink-soft)' }}>{RULE}</p>
-      {error && <p role="alert" className="text-sm" style={{ color: BAD }}>{error}</p>}
-      <button className="btn btn-primary" style={{ padding: '0.9rem', justifyContent: 'center' }} disabled={busy || word.length < 4}>
-        {busy ? 'Checking...' : 'Check in'}
-      </button>
-    </form>
+    <div className="card mx-auto grid max-w-md gap-4 p-6">
+      <h1 className="display text-2xl font-bold">Room {code}</h1>
+      <p role="alert" className="text-sm" style={{ color: BAD }}>{error}</p>
+    </div>
   );
 }
 

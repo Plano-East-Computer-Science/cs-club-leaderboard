@@ -1,11 +1,8 @@
 /**
- * Meeting rooms. Officers create and close them (officer guard); students check
- * in with the room code plus a short token that rotates every minute on
- * the projector (B4), and the WebSocket is handed to the room's Durable Object.
- *
- * The room code is the stable id. The token is an HMAC of the code and the
- * current one-minute slot, so the Worker checks it without asking the DO, and
- * a token pasted into a group chat stops working within about ninety seconds.
+ * Meeting rooms. Officers create and close them (officer guard); any signed-in
+ * member checks in with the room code alone (the club chose this over a rotating
+ * check-in word), and the WebSocket is handed to the room's Durable Object.
+ * The room code is the stable id.
  */
 import { Hono } from 'hono';
 
@@ -35,36 +32,6 @@ function makeCode(len = 4) {
 
 const normCode = (s) => String(s ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
 
-/* ----------------------------- B4 check-in token ---------------------------- */
-
-export const CHECKIN_MS = 60_000;
-// Someone typing as the token flips still gets in; a photo from the slot before does not.
-const GRACE_MS = 35_000;
-const enc = (t) => new TextEncoder().encode(t);
-
-/** The 4-character token for a room in one one-minute slot. Same alphabet as room codes. */
-export async function checkinToken(secret, code, slot) {
-  const key = await crypto.subtle.importKey('raw', enc(String(secret)), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-  const sig = new Uint8Array(await crypto.subtle.sign('HMAC', key, enc(`checkin:${code}:${slot}`)));
-  return [...sig.slice(0, 4)].map((b) => ALPHABET[b % ALPHABET.length]).join('');
-}
-
-/** The token on the projector now, and when it changes. */
-export async function currentToken(secret, code, now = Date.now()) {
-  const slot = Math.floor(now / CHECKIN_MS);
-  return { token: await checkinToken(secret, code, slot), rotatesAt: (slot + 1) * CHECKIN_MS };
-}
-
-// ponytail: no per-user attempt limit; 31^4 tokens per minute is plenty for a club. Add a counter if guessing shows up.
-export async function tokenOk(secret, code, token, now = Date.now()) {
-  const t = normCode(token);
-  if (t.length !== 4 || !secret) return false;
-  const slot = Math.floor(now / CHECKIN_MS);
-  if (t === (await checkinToken(secret, code, slot))) return true;
-  return now - slot * CHECKIN_MS < GRACE_MS && t === (await checkinToken(secret, code, slot - 1));
-}
-
-const secretOf = (env) => env.SESSION_SECRET || env.ADMIN_PASSWORD;
 
 /* --------------------------------- officers -------------------------------- */
 
@@ -121,14 +88,6 @@ roomsAdminRouter.get('/rooms', async (c) => {
   return c.json({ rooms: rows });
 });
 
-/** B4: the token the projector shows right now, and when to ask again. */
-roomsAdminRouter.get('/rooms/:code/checkin', async (c) => {
-  const code = normCode(c.req.param('code'));
-  const room = await c.env.DB.prepare('SELECT code FROM rooms WHERE code = ?').bind(code).first();
-  if (!room) return c.json({ error: 'No such room.' }, 404);
-  return c.json(await currentToken(secretOf(c.env), code));
-});
-
 roomsAdminRouter.get('/rooms/:code/attendance', async (c) => {
   const rows = (
     await c.env.DB
@@ -159,7 +118,7 @@ roomsAdminRouter.get('/rooms/:code/duel', async (c) => {
 
 /**
  * Closing a room pays attendance (A2, V3-A). Every member who checked in with
- * a current token (every room_checkins row) is paid `attend`, or the smaller
+ * the room code (every room_checkins row) is paid `attend`, or the smaller
  * `dropin` for a drop-in (B10). A member who also did something in the room
  * (an exit artifact, B4) gets the small `active` bonus on top. The ledger
  * applies the rules and caps. The ref is the room code, so running this again
@@ -324,7 +283,7 @@ roomsRouter.get('/rooms/:code', async (c) => {
   return c.json({ code: room.code, title: room.title, kind: room.kind, open: !room.closed_at, checkedIn });
 });
 
-/** B4: check in with the token on the projector. This is the only way a check-in row is made. */
+/** Check in with the room code: any signed-in member while the room is open. The only way a check-in row is made. */
 roomsRouter.post('/rooms/:code/checkin', async (c) => {
   const user = await currentUser(c);
   if (!user) return c.json({ error: 'Sign in first.' }, 401);
@@ -332,10 +291,6 @@ roomsRouter.post('/rooms/:code/checkin', async (c) => {
   const room = await c.env.DB.prepare('SELECT code, closed_at FROM rooms WHERE code = ?').bind(code).first();
   if (!room) return c.json({ error: 'No room with that code. Check the screen.' }, 404);
   if (room.closed_at) return c.json({ error: 'That room has already closed.' }, 410);
-  const body = await c.req.json().catch(() => ({}));
-  if (!(await tokenOk(secretOf(c.env), code, body?.token))) {
-    return c.json({ error: 'That check-in word is not current. Use the one on the screen right now.' }, 403);
-  }
   await c.env.DB.prepare('INSERT OR IGNORE INTO room_checkins (code, user_id) VALUES (?, ?)').bind(code, user.id).run();
   return c.json({ ok: true, code });
 });
@@ -361,7 +316,7 @@ roomsRouter.get('/rooms/:code/ws', async (c) => {
     if (room.closed_at) return c.text('Room closed', 410);
     const user = await currentUser(c);
     if (!user) return c.text('Sign in first', 401);
-    // B4: no check-in with a current token, no room. Reconnecting after the token rotates still works.
+    // No check-in, no room: the socket is for members who checked in with the code.
     const checked = await c.env.DB.prepare('SELECT 1 AS x FROM room_checkins WHERE code = ? AND user_id = ?').bind(code, user.id).first();
     if (!checked) return c.text('Check in first', 403);
     headers.set('x-role', 'student');

@@ -11,7 +11,7 @@
  * The Worker authenticates before forwarding and passes identity in headers
  * (x-role / x-uid / x-name, plus x-code / x-kind / x-template / x-closed for the room);
  * the DO is not reachable any other way. Students only get here after a
- * check-in with the rotating token (B4, rooms.js).
+ * check-in with the room code (rooms.js).
  *
  * Exit artifacts (B4): the first thing a student does that counts (a poll
  * answer, a passed lab checkpoint, a duel attempt, a show artifact, helping

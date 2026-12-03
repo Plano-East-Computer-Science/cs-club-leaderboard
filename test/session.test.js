@@ -15,7 +15,7 @@ import { BLOCK_TYPES, LENGTHS, TEMPLATES, cleanBlocks, templateBlocks } from '..
 import * as S from '../worker/hub/session.js';
 import { exportFor } from '../worker/hub/safety.js';
 import { Room, labCheckpoints } from '../worker/hub/room-do.js';
-import { awardAttendance, checkinToken, currentToken, tokenOk, CHECKIN_MS } from '../worker/hub/rooms.js';
+import { awardAttendance } from '../worker/hub/rooms.js';
 import { pointsFor, POINT_RULES } from '../shared/points.js';
 
 const schema = fs.readFileSync(new URL('../worker/schema.sql', import.meta.url), 'utf8');
@@ -188,24 +188,6 @@ assert.deepEqual(templateBlocks('nope'), []);
   assert.equal(S.pairRole(1, 0, 60_000).driving, false);
   assert.equal(S.pairRole(0, 0, S.SWAP_MS + 1).driving, false);
   assert.equal(S.pairRole(0, 0, 1).swapAt, S.SWAP_MS);
-}
-
-/* ------------------------------ B4 token rules ----------------------------- */
-
-{
-  const t0 = 10 * CHECKIN_MS + 1000;
-  const { token, rotatesAt } = await currentToken('sec', 'ABCD', t0);
-  assert.match(token, /^[A-HJ-NP-Z2-9]{4}$/);
-  assert.equal(rotatesAt, 11 * CHECKIN_MS);
-  assert.ok(await tokenOk('sec', 'ABCD', token, t0));
-  assert.ok(await tokenOk('sec', 'ABCD', token.toLowerCase(), t0), 'case does not matter');
-  assert.ok(!(await tokenOk('sec', 'WXYZ', token, t0)), 'tokens are per room');
-  assert.ok(!(await tokenOk('other', 'ABCD', token, t0)), 'tokens depend on the secret');
-  assert.ok(await tokenOk('sec', 'ABCD', token, rotatesAt + 30_000), 'a few seconds of grace after it flips');
-  assert.ok(!(await tokenOk('sec', 'ABCD', token, rotatesAt + 60_000)), 'stale after the grace');
-  assert.ok(!(await tokenOk('sec', 'ABCD', token, t0 + 3 * CHECKIN_MS)), 'a code from the group chat stops working');
-  assert.notEqual(await checkinToken('sec', 'ABCD', 10), await checkinToken('sec', 'ABCD', 11));
-  assert.ok(!(await tokenOk('sec', 'ABCD', '', t0)));
 }
 
 /* -------------------------- the room Durable Object ------------------------- */
@@ -453,21 +435,18 @@ function makeRoom(db, sockets, code = 'ROOM') {
 
   // Officer-only routes.
   const anon = (p, m = 'GET') => worker.fetch(new Request(`https://club.test/api${p}`, { method: m }), env, { waitUntil() {} });
-  assert.equal((await anon('/admin/hub/rooms/ABCD/checkin')).status, 401, 'the token is officers only');
-  assert.equal((await call('/admin/hub/rooms/ABCD/checkin')).status, 401, 'a member cannot read the token');
   assert.equal((await call('/admin/hub/rooms', { method: 'POST', body: { template: 'build' } })).status, 401);
 
-  // Stale or wrong token: refused, no check-in row, and the socket is refused too.
-  const stale = await checkinToken('test-secret', 'ABCD', Math.floor(Date.now() / CHECKIN_MS) - 2);
-  assert.equal((await call('/rooms/ABCD/checkin', { method: 'POST', body: { token: stale } })).status, 403);
+  // Not checked in yet: the socket is refused.
   assert.equal((await call('/rooms/ABCD')).body.checkedIn, false);
   assert.equal((await call('/rooms/ABCD/ws', { headers: { Upgrade: 'websocket' } })).status, 403, 'no check-in, no room');
 
-  const { token } = await currentToken('test-secret', 'ABCD');
-  const ok = await call('/rooms/ABCD/checkin', { method: 'POST', body: { token } });
+  // Signed out: no check-in. Signed in: the room code alone checks you in (no check-in word).
+  assert.equal((await anon('/rooms/ABCD/checkin', 'POST')).status, 401);
+  const ok = await call('/rooms/ABCD/checkin', { method: 'POST', body: {} });
   assert.equal(ok.status, 200);
   assert.equal((await call('/rooms/ABCD')).body.checkedIn, true);
-  assert.equal((await call('/rooms/NOPE/checkin', { method: 'POST', body: { token } })).status, 404);
+  assert.equal((await call('/rooms/NOPE/checkin', { method: 'POST', body: {} })).status, 404);
   // The portfolio route's quest stats use ?1 parameters the fake D1 cannot bind; it is checked in the browser instead.
 }
 
