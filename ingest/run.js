@@ -19,7 +19,7 @@
  */
 import { SOURCES } from './sources.js';
 import { runFirecrawl, firecrawlEnabled } from './firecrawl.js';
-import { withinRadius } from '../worker/geo.js';
+import { withinRadius, geocode } from '../worker/geo.js';
 
 const SITE_URL = (process.env.SITE_URL ?? '').replace(/\/+$/, '');
 const INGEST_TOKEN = process.env.INGEST_TOKEN ?? '';
@@ -29,20 +29,42 @@ if (!SITE_URL || !INGEST_TOKEN) {
   process.exit(1);
 }
 
-/** Nominatim asks for no more than one request per second. Be a good citizen. */
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+/**
+ * Nominatim asks for no more than one request per second, so pause before each
+ * real lookup only. Listings that bring their own coordinates (Hack Club) skip
+ * this entirely, and a city seen twice in one run is looked up once.
+ */
+const geocoded = new Map();
+async function politeGeocode(query) {
+  if (!geocoded.has(query)) {
+    await sleep(1100);
+    geocoded.set(query, await geocode(query));
+  }
+  return geocoded.get(query);
+}
+
+/** The Firecrawl page list from the admin panel. Failures are reported, never swallowed. */
 async function fetchConfig() {
   try {
     const res = await fetch(`${SITE_URL}/api/ingest/config`, {
       headers: { Authorization: `Bearer ${INGEST_TOKEN}` },
     });
-    if (!res.ok) return { firecrawl_urls: [] };
+    if (!res.ok) return { firecrawl_urls: [], error: `config returned HTTP ${res.status}` };
     return await res.json();
-  } catch {
-    return { firecrawl_urls: [] };
+  } catch (err) {
+    return { firecrawl_urls: [], error: `config fetch failed: ${err.message}` };
   }
 }
+
+/**
+ * Firecrawl spends credits and its pages (program and award listings) change
+ * slowly, so the timer runs it on the first Sunday of each month only. A
+ * manual run from the Actions tab always includes it.
+ */
+const firecrawlDue =
+  process.env.GITHUB_EVENT_NAME !== 'schedule' || new Date().getUTCDate() <= 7;
 
 async function main() {
   const collected = [];
@@ -59,12 +81,18 @@ async function main() {
     }
   }
 
-  if (firecrawlEnabled()) {
-    const { firecrawl_urls = [] } = await fetchConfig();
-    if (firecrawl_urls.length) {
+  if (!firecrawlEnabled()) {
+    report.push('Firecrawl: off (no FIRECRAWL_API_KEY)');
+  } else if (!firecrawlDue) {
+    report.push('Firecrawl: skipped (runs on the first Sunday of the month, or on a manual run)');
+  } else {
+    const { firecrawl_urls = [], error } = await fetchConfig();
+    if (error) report.push(`Firecrawl: FAILED -- ${error}`);
+    else if (!firecrawl_urls.length) report.push('Firecrawl: no pages listed in the admin panel');
+    else {
       const { items, errors } = await runFirecrawl(firecrawl_urls);
       collected.push(...items.map((i) => ({ ...i, source: 'firecrawl' })));
-      report.push(`Firecrawl: ${items.length} found`);
+      report.push(`Firecrawl: ${items.length} found from ${firecrawl_urls.length} pages`);
       for (const e of errors) report.push(`Firecrawl error: ${e}`);
     }
   }
@@ -80,8 +108,7 @@ async function main() {
   const kept = [];
   let rejected = 0;
   for (const item of current) {
-    if (item.format === 'local') await sleep(1100);
-    const geo = await withinRadius(item);
+    const geo = await withinRadius(item, { geocodeImpl: politeGeocode });
     if (!geo.keep) {
       rejected++;
       continue;

@@ -281,6 +281,9 @@ const hackclubEvents = {
   },
 };
 
-export const SOURCES = [devpost, mlh, hackclub, ctftime, hackclubEvents];
+// Devpost and MLH are off: their listings are mostly college and adult events,
+// and officers approved 1 of their 75 (Aug-Nov 2026). Add them back here if
+// that changes.
+export const SOURCES = [hackclub, ctftime, hackclubEvents];
 
 export const SOURCES_BY_ID = Object.fromEntries(SOURCES.map((s) => [s.id, s]));
