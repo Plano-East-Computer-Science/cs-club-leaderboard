@@ -21,6 +21,11 @@ on:
   # Lets an officer run it on demand from the Actions tab.
   workflow_dispatch:
 
+permissions:
+  contents: read
+  # For the keep-alive step below.
+  actions: write
+
 jobs:
   scrape:
     runs-on: ubuntu-latest
@@ -42,3 +47,13 @@ jobs:
           INGEST_TOKEN: ${{ secrets.INGEST_TOKEN }}
           FIRECRAWL_API_KEY: ${{ secrets.FIRECRAWL_API_KEY }}
         run: npm run ingest
+
+      # GitHub switches off scheduled workflows after 60 days without a commit
+      # (it did after the 2026-11-15 run, and the scrape silently stopped). Re-enabling
+      # the workflow through the API resets that timer, so each weekly run
+      # keeps the next ones alive.
+      - name: Keep the schedule alive
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow enable scrape-opportunities.yml --repo "$GITHUB_REPOSITORY"

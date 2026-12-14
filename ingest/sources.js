@@ -1,12 +1,12 @@
 /**
  * Where new opportunities come from.
  *
- * Tier 1 (here): sources that need no API key and cost nothing, ever. These run
- * on a weekly timer inside the server.
+ * Tier 1 (here): sources that need no API key and cost nothing, ever. ingest/run.js
+ * runs them every Sunday from GitHub Actions.
  *
- * Tier 2 (firecrawl.js): sources that need JavaScript rendering. Those only run
- * when an admin clicks "Refresh from sources", so a free credit allowance is
- * never drained in the background.
+ * Tier 2 (firecrawl.js): pages listed in the admin panel, read through Firecrawl.
+ * That spends credits, so the timer runs it on the first Sunday of each month and
+ * a manual run from the Actions tab always includes it.
  *
  * Every parser is defensive: if a site changes its markup, the parser returns an
  * empty list and the ingest run continues with the other sources.
@@ -281,6 +281,9 @@ const hackclubEvents = {
   },
 };
 
-export const SOURCES = [devpost, mlh, hackclub, ctftime, hackclubEvents];
+// Devpost and MLH are off: their listings are mostly college and adult events,
+// and officers approved 1 of their 75 (Aug-Nov 2026). Add them back here if
+// that changes.
+export const SOURCES = [hackclub, ctftime, hackclubEvents];
 
 export const SOURCES_BY_ID = Object.fromEntries(SOURCES.map((s) => [s.id, s]));
