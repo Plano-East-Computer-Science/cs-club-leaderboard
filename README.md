@@ -54,9 +54,11 @@ Regenerate `worker/seed.sql` after editing `shared/seed-data.js`.
 
 A GitHub Action runs every Sunday and can be triggered by hand from the Actions tab.
 
-**Free sources, no API key:** Devpost's open JSON endpoint and Major League Hacking's season page. These cost nothing and always run.
+**Free sources, no API key:** Hack Club's hackathon and events feeds, and CTFtime's contest feed. These cost nothing and run every week. Devpost and MLH are written but switched off in `ingest/sources.js`, since nearly all their listings were college events.
 
-**Firecrawl (optional):** for pages that need a real browser to read. Add `FIRECRAWL_API_KEY` as a repo secret and list the pages under **Admin → Page text → Firecrawl pages to scrape**. Without a key this tier is skipped and everything else still works.
+The workflow re-enables itself after each run, so GitHub's 60-day inactivity switch-off can't stop it.
+
+**Firecrawl (optional):** for pages that need a real browser to read. Add `FIRECRAWL_API_KEY` as a repo secret and list the pages under **Admin → Page text → Firecrawl pages to scrape**. It runs on the first Sunday of each month and on every manual run. Without a key this tier is skipped and everything else still works.
 
 **Everything found lands in a pending queue.** Nothing appears on the public site until an officer approves it in **Admin → Pending**. If a source starts returning junk you get a messy queue, never a broken public page.
 
